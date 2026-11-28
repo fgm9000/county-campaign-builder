@@ -12,7 +12,6 @@ from county_campaign_builder.prompt import (
     NOAA_SOURCE,
     SMS_MAX_CHARS,
     build_ads_and_lp_prompt,
-    build_comparison_prompt,
     build_followup_prompt,
     build_qualification_prompt,
     build_regeneration_prompt,
@@ -205,20 +204,3 @@ def test_build_regeneration_prompt_empty_and_non_empty_failed_items() -> None:
     assert f"STRICT <= {AD_HEADLINE_MAX_CHARS} characters" in non_empty_prompt
     assert f"STRICT <= {AD_DESCRIPTION_MAX_CHARS} characters" in non_empty_prompt
     assert f"STRICT <= {SMS_MAX_CHARS} characters" in non_empty_prompt
-
-
-def test_build_comparison_prompt_empty_and_multiple_summaries() -> None:
-    empty_prompt = build_comparison_prompt([])
-    assert "No county campaign summaries provided." in empty_prompt
-
-    summaries = [
-        "County: Dallas County, Texas (FIPS 48113) | verdict=green",
-        "County: Pinellas County, Florida (FIPS 12103) | verdict=yellow",
-        "County: Cook County, Illinois (FIPS 17031) | verdict=red",
-    ]
-    multi_prompt = build_comparison_prompt(summaries)
-    assert "County Summary 1:\nCounty: Dallas County, Texas (FIPS 48113)" in multi_prompt
-    assert "County Summary 2:\nCounty: Pinellas County, Florida (FIPS 12103)" in multi_prompt
-    assert "County Summary 3:\nCounty: Cook County, Illinois (FIPS 17031)" in multi_prompt
-    assert "Unit Economics (Traffic Light)" in multi_prompt
-    assert "Launch Recommendation" in multi_prompt

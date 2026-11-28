@@ -22,7 +22,6 @@ from county_campaign_builder.llm import (
     SONNET_MODEL,
     AdsAndLandingPageOutput,
     AnthropicModelClient,
-    ComparisonOutput,
     EmailItem,
     FakeModelClient,
     FollowupOutput,
@@ -168,12 +167,6 @@ def test_dtos_instantiate_and_validate() -> None:
     regen_out = RegenerateOutput(assets=[regen_item])
     assert regen_out.assets[0].item_id == "headline_1"
 
-    comparison = ComparisonOutput(
-        recommended_county_fips=DALLAS_FIPS,
-        summary="Dallas County, TX is recommended.",
-    )
-    assert comparison.recommended_county_fips == DALLAS_FIPS
-
 
 def test_dtos_are_frozen_and_reject_invalid_payloads() -> None:
     trigger = TriggerItem(claim="c", field="f", value=1, source=NOAA_SOURCE)
@@ -184,7 +177,7 @@ def test_dtos_are_frozen_and_reject_invalid_payloads() -> None:
         TriggerInterpretationOutput.model_validate({"triggers": "not-a-list"})
 
     with pytest.raises(ValidationError):
-        ComparisonOutput.model_validate({"recommended_county_fips": "48113"})
+        RegenerateOutput.model_validate({"assets": "not-a-list"})
 
 
 def test_llm_helpers_edge_cases() -> None:
@@ -277,7 +270,7 @@ def test_fake_client_pinellas_cook_and_arbitrary_county() -> None:
     assert len(sparse_out.triggers) == 3
 
 
-def test_fake_client_qualification_ads_followup_regen_and_compare() -> None:
+def test_fake_client_qualification_ads_followup_and_regen() -> None:
     verticals = load_verticals_config()
     motivated_seller = verticals.verticals["motivated_seller"]
     roofing = verticals.verticals["roofing"]
@@ -349,14 +342,6 @@ def test_fake_client_qualification_ads_followup_regen_and_compare() -> None:
     assert "Example Home Buyers" in regen_map["lp_headline"]
     assert "Example Home Buyers" in regen_map["other_asset"]
 
-    comp_with_pinellas = client.compare_counties(["Dallas 48113", "Pinellas 12103", "Cook 17031"])
-    assert comp_with_pinellas.recommended_county_fips == DALLAS_FIPS
-    assert "Pinellas County (12103)" in comp_with_pinellas.summary
-
-    comp_without_pinellas = client.compare_counties(["Dallas 48113", "Cook 17031"])
-    assert comp_without_pinellas.recommended_county_fips == DALLAS_FIPS
-    assert "Pinellas County (12103)" not in comp_without_pinellas.summary
-
 
 def test_fake_client_simulate_error_raises_llm_error() -> None:
     table = _county_table()
@@ -381,9 +366,6 @@ def test_fake_client_simulate_error_raises_llm_error() -> None:
         client.regenerate_assets(
             dallas.county_name, vertical.brand_name, [("headline_1", "bad")], vertical
         )
-
-    with pytest.raises(LlmError, match="Simulated LLM client failure"):
-        client.compare_counties(["summary"])
 
 
 def test_anthropic_client_all_methods_and_code_fence_stripping(
@@ -441,12 +423,6 @@ def test_anthropic_client_all_methods_and_code_fence_stripping(
                 assets=[RegeneratedAssetItem(item_id="headline_1", text="Fixed Headline")]
             ).model_dump_json()
         ),
-        _make_message(
-            ComparisonOutput(
-                recommended_county_fips=DALLAS_FIPS,
-                summary="Dallas is best.",
-            ).model_dump_json()
-        ),
     ]
 
     def fake_create(*, model: str, **kwargs: Any) -> Message:
@@ -474,15 +450,11 @@ def test_anthropic_client_all_methods_and_code_fence_stripping(
     )
     assert regen_out.assets[0].text == "Fixed Headline"
 
-    comp_out = client.compare_counties(["Dallas summary"])
-    assert comp_out.recommended_county_fips == DALLAS_FIPS
-
     assert recorded_models == [
         HAIKU_MODEL,
         HAIKU_MODEL,
         SONNET_MODEL,
         HAIKU_MODEL,
-        SONNET_MODEL,
         SONNET_MODEL,
     ]
 
@@ -511,7 +483,7 @@ def test_anthropic_client_api_and_network_errors(monkeypatch: pytest.MonkeyPatch
 
         monkeypatch.setattr(sdk_client.messages, "create", fake_create)
         with pytest.raises(LlmError, match="Anthropic API call failed"):
-            client.compare_counties(["Dallas"])
+            client.draft_followup("Dallas County", "Brand", [])
 
 
 def test_anthropic_client_empty_and_invalid_json_raises_llm_output_error(
@@ -526,7 +498,7 @@ def test_anthropic_client_empty_and_invalid_json_raises_llm_output_error(
 
     monkeypatch.setattr(sdk_client.messages, "create", return_empty)
     with pytest.raises(LlmOutputError, match="returned no text blocks"):
-        client.compare_counties(["Dallas"])
+        client.draft_followup("Dallas County", "Brand", [])
 
     def return_invalid_json(**kwargs: Any) -> Message:
         _ = kwargs
@@ -534,7 +506,7 @@ def test_anthropic_client_empty_and_invalid_json_raises_llm_output_error(
 
     monkeypatch.setattr(sdk_client.messages, "create", return_invalid_json)
     with pytest.raises(LlmOutputError, match="failed validation"):
-        client.compare_counties(["Dallas"])
+        client.draft_followup("Dallas County", "Brand", [])
 
     def return_wrong_schema(**kwargs: Any) -> Message:
         _ = kwargs
@@ -542,7 +514,7 @@ def test_anthropic_client_empty_and_invalid_json_raises_llm_output_error(
 
     monkeypatch.setattr(sdk_client.messages, "create", return_wrong_schema)
     with pytest.raises(LlmOutputError, match="failed validation"):
-        client.compare_counties(["Dallas"])
+        client.draft_followup("Dallas County", "Brand", [])
 
     # Test retry on validation error where second attempt succeeds
     attempts = 0
@@ -553,9 +525,9 @@ def test_anthropic_client_empty_and_invalid_json_raises_llm_output_error(
         _ = kwargs
         if attempts == 1:
             return _make_message("{broken json")
-        return _make_message('{"recommended_county_fips": "48113", "summary": "Dallas"}')
+        return _make_message('{"sms_messages": ["ok"], "emails": []}')
 
     monkeypatch.setattr(sdk_client.messages, "create", retry_then_succeed)
-    result = client.compare_counties(["Dallas"])
-    assert result.recommended_county_fips == "48113"
+    result = client.draft_followup("Dallas County", "Brand", [])
+    assert result.sms_messages == ["ok"]
     assert attempts == 2

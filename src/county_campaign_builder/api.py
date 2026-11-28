@@ -16,6 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 
 from county_campaign_builder.county_data import CountyRecord
+from county_campaign_builder.economics import calculate_unit_economics, evaluate_county_account
 from county_campaign_builder.graph import (
     CampaignDependencies,
     create_default_dependencies,
@@ -24,6 +25,8 @@ from county_campaign_builder.graph import (
 )
 from county_campaign_builder.limits import StrictRateLimiter, client_ip
 from county_campaign_builder.models import (
+    AccountComparison,
+    AccountRequest,
     CampaignComparison,
     CampaignInput,
     CountyCampaign,
@@ -42,6 +45,9 @@ STREAM_ERROR_MESSAGE = "campaign_failed"
 # global daily quota of legitimate live traffic.
 MAX_FAILED_CODES_PER_MINUTE = 5
 FAILED_CODES_DAILY_CAP = 1_000_000
+# The comparison calls no model, so it needs no access code; the limit only protects the server.
+MAX_COMPARISONS_PER_MINUTE = 30
+COMPARISONS_DAILY_CAP = 5_000
 
 CampaignRequest = CampaignInput | MultiCountyInput
 CampaignResponse = CountyCampaign | CampaignComparison
@@ -85,12 +91,7 @@ def log_event(
         if result.error_message:
             payload["error_message"] = result.error_message
     elif isinstance(result, CampaignComparison):
-        payload.update(
-            {
-                "campaigns": len(result.campaigns),
-                "recommended_county_fips": result.recommended_county_fips,
-            }
-        )
+        payload["campaigns"] = len(result.campaigns)
     logger.info(json.dumps(payload))
 
 
@@ -102,7 +103,9 @@ class RequestGuard:
         settings: Settings,
         limiter: StrictRateLimiter,
         failure_limiter: StrictRateLimiter,
+        compare_limiter: StrictRateLimiter,
     ) -> None:
+        self._compare_limiter = compare_limiter
         self.mode = "fake" if settings.fake_model else "live"
         self._is_live = not settings.fake_model
         code = settings.live_access_code
@@ -124,6 +127,30 @@ class RequestGuard:
         if not decision.is_allowed:
             self._raise_rate_limited(decision.retry_after_seconds)
 
+    def authorize_comparison(self, request: Request) -> None:
+        """FastAPI dependency for the model-free comparison: per-IP rate limit only."""
+        peer = request.client.host if request.client else None
+        key = client_ip(request.headers.get("x-forwarded-for"), peer)
+        decision = self._compare_limiter.check(key)
+        if not decision.is_allowed:
+            self._raise_rate_limited(decision.retry_after_seconds)
+
+    def check_viable(self, body: CampaignRequest) -> None:
+        """Refuse generation when not even the best case covers the lead value."""
+        econ = calculate_unit_economics(body.bid_per_lead_usd, body.cpc_usd, body.landing_cvr)
+        if econ.verdict != "red":
+            return
+        log_event("county_refused", HTTP_UNPROCESSABLE, self.mode, request=body)
+        needed = body.cpc_usd.min / body.bid_per_lead_usd
+        raise HTTPException(
+            status_code=HTTP_UNPROCESSABLE,
+            detail=(
+                "county_does_not_close: with these numbers the landing page would need at "
+                f"least {needed:.1%} conversion; the best case covers clicks up to "
+                f"${body.bid_per_lead_usd * body.landing_cvr.max:.2f}."
+            ),
+        )
+
     def check_fips(
         self,
         body: CampaignRequest,
@@ -131,6 +158,15 @@ class RequestGuard:
     ) -> None:
         """Validate that every requested FIPS code exists in the authoritative county table."""
         fips_list = [body.county_fips] if isinstance(body, CampaignInput) else body.county_fips_list
+        self.check_counties(fips_list, county_table, body)
+
+    def check_counties(
+        self,
+        fips_list: list[str],
+        county_table: Mapping[str, CountyRecord],
+        body: CampaignRequest | None = None,
+    ) -> None:
+        """Reject any FIPS code that is not in the county table."""
         for fips in fips_list:
             if fips not in county_table:
                 log_event("fips_rejected", HTTP_UNPROCESSABLE, self.mode, request=body)
@@ -217,6 +253,27 @@ def _stream_frames(
     yield _frame("done", result.model_dump_json())
 
 
+def _register_account_routes(
+    app: FastAPI,
+    deps: CampaignDependencies,
+    guard: RequestGuard,
+) -> None:
+    @app.post("/v1/counties/compare")
+    def compare_accounts(
+        body: AccountRequest,
+        _: Annotated[None, Depends(guard.authorize_comparison)],
+    ) -> AccountComparison:
+        guard.check_counties([c.county_fips for c in body.counties], deps.county_table)
+        return AccountComparison(
+            acceptance_rate=body.acceptance_rate or 1.0,
+            acceptance_assumed=body.acceptance_rate is None,
+            counties=[
+                evaluate_county_account(body, cost, deps.county_table[cost.county_fips])
+                for cost in body.counties
+            ],
+        )
+
+
 def _register_basic_routes(app: FastAPI) -> None:
     @app.get("/", include_in_schema=False)
     def root() -> RedirectResponse:
@@ -241,6 +298,7 @@ def _register_campaign_routes(
         _: Annotated[None, guarded],
     ) -> CampaignResponse | JSONResponse:
         guard.check_fips(body, deps.county_table)
+        guard.check_viable(body)
         started = time.monotonic()
         try:
             result = _execute_campaign(body, deps)
@@ -259,6 +317,7 @@ def _register_campaign_routes(
         _: Annotated[None, guarded],
     ) -> StreamingResponse:
         guard.check_fips(body, deps.county_table)
+        guard.check_viable(body)
         return StreamingResponse(
             _stream_frames(deps, body, guard.mode),
             media_type="text/event-stream",
@@ -271,6 +330,7 @@ def create_app(
     deps: CampaignDependencies | None = None,
     rate_limiter: StrictRateLimiter | None = None,
     failure_limiter: StrictRateLimiter | None = None,
+    compare_limiter: StrictRateLimiter | None = None,
 ) -> FastAPI:
     """Application factory; configures CORS, access control, rate limits, and campaign routes."""
     resolved_settings = settings if settings is not None else Settings()
@@ -283,7 +343,11 @@ def create_app(
         per_minute=MAX_FAILED_CODES_PER_MINUTE,
         daily_quota=FAILED_CODES_DAILY_CAP,
     )
-    guard = RequestGuard(resolved_settings, limiter, failures)
+    comparisons = compare_limiter or StrictRateLimiter(
+        per_minute=MAX_COMPARISONS_PER_MINUTE,
+        daily_quota=COMPARISONS_DAILY_CAP,
+    )
+    guard = RequestGuard(resolved_settings, limiter, failures, comparisons)
     app = FastAPI(title="county-campaign-builder")
     app.add_middleware(
         CORSMiddleware,
@@ -293,6 +357,7 @@ def create_app(
         expose_headers=["Retry-After"],
     )
     _register_basic_routes(app)
+    _register_account_routes(app, resolved_deps, guard)
     _register_campaign_routes(app, resolved_deps, guard)
     return app
 

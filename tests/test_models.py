@@ -363,16 +363,5 @@ def test_human_review_county_campaign_and_comparison() -> None:
     assert failed_campaign.status == "failed"
     assert failed_campaign.error_message == "County FIPS not found"
 
-    default_comparison = CampaignComparison()
-    assert default_comparison.campaigns == []
-    assert default_comparison.recommended_county_fips is None
-    assert default_comparison.summary == ""
-
-    comparison = CampaignComparison(
-        campaigns=[campaign, failed_campaign],
-        recommended_county_fips=" 48113 ",
-        summary=" Dallas County has the strongest unit economics. ",
-    )
-    assert len(comparison.campaigns) == 2
-    assert comparison.recommended_county_fips == "48113"
-    assert comparison.summary == "Dallas County has the strongest unit economics."
+    assert CampaignComparison().campaigns == []
+    assert len(CampaignComparison(campaigns=[campaign, failed_campaign]).campaigns) == 2

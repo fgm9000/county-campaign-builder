@@ -22,7 +22,6 @@ from county_campaign_builder.prompt import (
     NOAA_SOURCE,
     SMS_MAX_CHARS,
     build_ads_and_lp_prompt,
-    build_comparison_prompt,
     build_followup_prompt,
     build_qualification_prompt,
     build_regeneration_prompt,
@@ -125,13 +124,6 @@ class RegenerateOutput(Contract):
     assets: list[RegeneratedAssetItem]
 
 
-class ComparisonOutput(Contract):
-    """Structured output for multi-county executive comparison."""
-
-    recommended_county_fips: str
-    summary: str
-
-
 # ---------------------------------------------------------------------------
 # Protocol
 # ---------------------------------------------------------------------------
@@ -179,12 +171,6 @@ class ModelClient(Protocol):
         vertical_config: VerticalConfig,
     ) -> RegenerateOutput:
         """Rewrite only compliance- or length-failed copy items."""
-
-    def compare_counties(
-        self,
-        campaign_summaries: Sequence[str],
-    ) -> ComparisonOutput:
-        """Compare built county campaigns and recommend the primary launch market."""
 
 
 # ---------------------------------------------------------------------------
@@ -666,27 +652,6 @@ class FakeModelClient:
             f"{vertical_config.label.lower()} inquiries."
         )
 
-    def compare_counties(self, campaign_summaries: Sequence[str]) -> ComparisonOutput:
-        self._raise_if_error()
-        has_pinellas = any(
-            "12103" in summary or "Pinellas" in summary for summary in campaign_summaries
-        )
-        pinellas_note = (
-            " Pinellas County (12103) ranks second with a strong free-and-clear equity "
-            "signal, though its auction margin is tighter."
-            if has_pinellas
-            else ""
-        )
-        summary = (
-            "Dallas County, TX (FIPS 48113) is the recommended launch county. Dallas clears "
-            "the auction math with a green unit-economics verdict—its worst-case CPL stays "
-            "comfortably below the lead bid with healthy CPC headroom, plus long-tenure and "
-            "free-and-clear equity signals. By contrast, Cook County, "
-            "IL (FIPS 17031) fails the auction math with a red verdict where expected CPL does "
-            f"not close below the target bid.{pinellas_note}"
-        )
-        return ComparisonOutput(recommended_county_fips=DALLAS_FIPS, summary=summary)
-
 
 # ---------------------------------------------------------------------------
 # Live Anthropic Implementation
@@ -813,15 +778,4 @@ class AnthropicModelClient:
             model=self._sonnet_model,
             prompt=prompt,
             response_model=RegenerateOutput,
-        )
-
-    def compare_counties(
-        self,
-        campaign_summaries: Sequence[str],
-    ) -> ComparisonOutput:
-        prompt = build_comparison_prompt(campaign_summaries)
-        return self._invoke_structured(
-            model=self._sonnet_model,
-            prompt=prompt,
-            response_model=ComparisonOutput,
         )

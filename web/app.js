@@ -55,7 +55,7 @@ const I18N = {
       "In a pay-per-lead real estate business, a motivated-seller lead sells to real estate investors at a fixed bid — buying clicks where cost per lead exceeds that bid loses money. Before any spend, code evaluates target counties side by side (benchmarked on Dallas, TX; Pinellas, FL; and Cook, IL — across 3,222 U.S. counties) with CPL/max-CPC verdicts and U.S. Census ACS (2020–2024) + NOAA Storm Events (2020–2024) data on housing and weather-driven financial pressures. Only then does the LLM draft copy focused on those pressures, while code checks the county figures cited as facts and the compliance rules, and a person reviews before launch.",
     pillar1Title: "Deterministic Auction Math",
     pillar1Text:
-      "Before any spend, pure code computes CPL range, max viable CPC, and a Green, Yellow, or Red verdict against the lead bid — and rejects red or unknown county recommendations.",
+      "Before any spend, pure code computes CPL range, max viable CPC, and a Green, Yellow, or Red verdict against the lead bid, and refuses to generate ads for a county that does not close.",
     pillar2Title: "Real Housing & Weather Pressures",
     pillar2Text:
       "U.S. Census ACS (2020–2024) and NOAA Storm Events (2020–2024) surface local financial pressures tied to aging homes and severe weather — guiding both media decisions and county-specific copy.",
@@ -68,7 +68,6 @@ const I18N = {
     thirtySecondHeading: "30-Second Overview: Auction Math and Fact Verification",
     auctionEyebrow: "Deterministic Code Math (Never LLM)",
     auctionTitle: "Multi-County Auction Math",
-    recommendedPrefix: "Recommended:",
     colCounty: "County",
     colVerdict: "Verdict",
     colBid: "Bid",
@@ -83,7 +82,6 @@ const I18N = {
     correctionTitle: "County Facts → Ad Copy",
     panelBadgeSimulated: "Census Facts · Simulated Copy",
     panelBadgeLive: "Census Facts · Real Model Copy",
-    summaryNote: "The comparison summary is written by code from the computed figures; the model only proposes the county, and code rejects a red or unknown one.",
     auditPlanted: "Simulated error: a planted {model} → {field} {source} (corrected by code & logged).",
     auditCaught: "Code caught the model: {model} → {field} {source} (corrected & logged).",
     auditClean: "County figures checked against the official record: {verified} matched, {unverified} unverified, no corrections.",
@@ -95,7 +93,7 @@ const I18N = {
     roleAiDesc: "Chooses which county figures matter; drafts questions, RSA ads, landing page, SMS, and emails.",
     roleCode: "Code",
     roleCodeDesc:
-      "Computes CPL & max CPC; keeps final call on county recommendation; verifies numbers vs. NOAA/Census; enforces char limits, TCPA & Fair Housing.",
+      "Computes CPL & max CPC; refuses counties that do not close; verifies numbers vs. NOAA/Census; enforces char limits, TCPA & Fair Housing.",
     roleHuman: "Human",
     roleHumanDesc: "Approves offer terms, closing promises, quiet hours, and local positioning.",
     explorerHeading: "Campaign Package Explorer & Live Runner",
@@ -274,7 +272,7 @@ const I18N = {
       "Num negócio imobiliário pay-per-lead, o lead de um proprietário que quer vender o imóvel é pago por investidores a um preço fixo (o bid) — comprar cliques onde o custo por lead passa desse valor dá prejuízo. Antes de gastar, o código compara os condados lado a lado (no benchmark: Dallas, TX; Pinellas, FL; e Cook, IL — entre 3.222 condados dos EUA) com vereditos de CPL/CPC máximo e dados do U.S. Census ACS (2020–2024) e NOAA Storm Events (2020–2024) sobre pressões financeiras ligadas a imóveis e eventos climáticos. Só depois a IA redige a copy focada nessas pressões, enquanto o código confere os números de condado citados como fatos e as regras de compliance, e uma pessoa revisa antes de publicar.",
     pillar1Title: "Matemática de Leilão Determinística",
     pillar1Text:
-      "Antes de gastar, código puro calcula a faixa de CPL, o CPC máximo viável e o veredito Verde, Amarelo ou Vermelho contra o bid — e rejeita recomendações de condado vermelho ou desconhecido.",
+      "Antes de gastar, código puro calcula a faixa de CPL, o CPC máximo viável e o veredito Verde, Amarelo ou Vermelho contra o bid, e recusa gerar anúncios para um condado que não fecha a conta.",
     pillar2Title: "Pressões Reais de Imóveis e Clima",
     pillar2Text:
       "U.S. Census ACS (2020–2024) e NOAA Storm Events (2020–2024) trazem pressões financeiras ligadas à idade dos imóveis e eventos climáticos — orientando tanto a decisão de mídia quanto a copy local.",
@@ -287,7 +285,6 @@ const I18N = {
     thirtySecondHeading: "Visão em 30 Segundos: Conta do Leilão e Verificação de Fatos",
     auctionEyebrow: "Matemática Determinística em Código (Nunca LLM)",
     auctionTitle: "Conta do Leilão Multi-Condado",
-    recommendedPrefix: "Recomendado:",
     colCounty: "Condado",
     colVerdict: "Semáforo",
     colBid: "Lance",
@@ -302,7 +299,6 @@ const I18N = {
     correctionTitle: "Fatos do Condado → Copy de Anúncio",
     panelBadgeSimulated: "Fatos do Censo · Copy Simulada",
     panelBadgeLive: "Fatos do Censo · Copy do Modelo Real",
-    summaryNote: "O resumo comparativo é escrito pelo código a partir dos números calculados; o modelo apenas propõe o condado, e o código rejeita um vermelho ou desconhecido.",
     auditPlanted: "Erro simulado: {model} plantado → {field} {source} (corrigido pelo código e registrado).",
     auditCaught: "O código pegou o modelo: {model} → {field} {source} (corrigido e registrado).",
     auditClean: "Números do condado conferidos com o registro oficial: {verified} bateram, {unverified} não verificados, nenhuma correção.",
@@ -314,7 +310,7 @@ const I18N = {
     roleAiDesc: "Escolhe quais números do condado importam; redige perguntas, anúncios RSA, landing page, SMS e e-mails.",
     roleCode: "Código",
     roleCodeDesc:
-      "Calcula CPL e CPC máx.; mantém a palavra final na recomendação; confere números contra NOAA/Census; aplica limites, TCPA e Fair Housing.",
+      "Calcula CPL e CPC máx.; recusa condados que não fecham a conta; confere números contra NOAA/Census; aplica limites, TCPA e Fair Housing.",
     roleHuman: "Humano",
     roleHumanDesc: "Aprova condições de oferta, prazos de fechamento, quiet hours e tom local.",
     explorerHeading: "Explorador de Pacotes e Execução ao Vivo",
@@ -625,16 +621,11 @@ function getCampaignsList() {
   if (Array.isArray(state.examples.campaigns) && state.examples.campaigns.length > 0) {
     return state.examples.campaigns;
   }
-  if (state.examples.comparison && Array.isArray(state.examples.comparison.campaigns)) {
-    return state.examples.comparison.campaigns;
-  }
   return [];
 }
 
 function renderAuctionMathTable() {
   const tbody = $("auctionTableBody");
-  const summaryEl = $("comparisonSummary");
-  const recommendedPill = $("recommendedPill");
   clearNode(tbody);
 
   const campaigns = getCampaignsList();
@@ -644,8 +635,6 @@ function renderAuctionMathTable() {
     cell.colSpan = 6;
     row.appendChild(cell);
     tbody.appendChild(row);
-    summaryEl.hidden = true;
-    recommendedPill.hidden = true;
     return;
   }
 
@@ -697,18 +686,7 @@ function renderAuctionMathTable() {
     tbody.appendChild(row);
   }
 
-  const comparison = state.examples?.comparison;
-  if (comparison?.recommended_county_fips) {
-    const rec = campaigns.find((c) => c.county_fips === comparison.recommended_county_fips);
-    if (rec) {
-      recommendedPill.textContent = `${t("recommendedPrefix")} ${rec.county_name}`;
-      recommendedPill.hidden = false;
-    }
-  }
-  if (comparison?.summary) {
-    summaryEl.textContent = comparison.summary;
-    summaryEl.hidden = false;
-  }
+
 }
 
 function isSimulatedExamples() {
@@ -722,7 +700,7 @@ function renderSourceNotices() {
   $("sourcePill").textContent = t(simulated ? "pillSimulated" : "pillLive");
   $("sourceNotice").textContent = t(simulated ? "noticeSimulated" : "noticeLive", vars);
   $("panelSourceBadge").textContent = t(simulated ? "panelBadgeSimulated" : "panelBadgeLive");
-  $("assumptionsText").textContent = `${t("assumptionsNote")} ${t("summaryNote")}`;
+  $("assumptionsText").textContent = t("assumptionsNote");
 }
 
 function fillPanelList(container, className, texts) {

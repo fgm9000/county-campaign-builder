@@ -99,6 +99,47 @@
 - [x] Guia de estudo fechado
 - [x] Commit
 
+## Revisão de objetivo (spec 004): telhado, com números do usuário
+
+Aprovada em 2026-11-28. Código de produção só depois da Fase 0.
+
+### Fase 0 — Provar
+- [x] Consultar 12 meses de relatos do IEM nos três condados
+- [x] Confirmar unidade do vento, tipos tropicais, códigos de zona e magnitudes implausíveis
+- [x] Preparar o teste descartável de copy
+- [x] Rodar o teste com o modelo real
+- [x] Identificar o ângulo de ao menos 80% dos títulos sem ver o rótulo (88,9%)
+- [ ] Nenhum título idêntico entre ângulos (rodada 1: um repetido). Em 2026-11-28 o Fabio decidiu seguir; a recusa e a regeração entram na Fase 3
+
+### Fase 1 — Conta e comparação
+- [x] Entradas: valor do lead, conversão, margem, aceite e CPC por condado
+- [x] Três cenários, CPC máximo coberto e conversão de equilíbrio
+- [x] Comparação lado a lado de até 3 condados, sem modelo
+- [x] Bloqueio de condado vermelho no servidor
+- [x] Remover recomendação e resumo comparativo
+- Entregue no backend. A tela nova que usa essas entradas é da Fase 4.
+
+### Fase 2 — Sinais
+- [ ] Histórico em dias com ocorrência
+- [ ] Destaques acima de 90% no grupo de mesmo porte
+- [ ] Camada recente do IEM com cache, tempo limite e falha tratada
+
+### Fase 3 — Redação e conferência
+- [ ] Texto curado de hipótese, ressalva, proibições e teste
+- [ ] Anúncios por ângulo, controle, título da landing page e perguntas
+- [ ] Regras de telhado e regra dos 90 dias
+- [ ] Remover SMS e e-mails
+
+### Fase 4 — Tela e documentação
+- [ ] Tela nova em EN e PT
+- [ ] READMEs, PRD, arquitetura, ADR, playbook, planilha e constituição
+- [ ] Revisão da copy aprovada e publicação com código de acesso
+
+### Fase 5 — Ao vivo aberto
+- [ ] Cache de um dia, cota de 10 gerações e limite por visitante
+- [ ] Teto de gasto confirmado no console da Anthropic
+- [ ] Selo "gerado ao vivo, não revisado" e retirada do código
+
 ## Medições (preencher com dado real, nunca estimativa)
 
 | Métrica | Alvo | Medido | Data | Fonte |

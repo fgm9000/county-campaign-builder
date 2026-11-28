@@ -32,6 +32,11 @@ class Contract(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 
+MAX_ACCOUNT_COUNTIES = 3
+# Example variation around the advertiser's average conversion rate.
+DEFAULT_CONVERSION_MARGIN = 0.2
+
+
 class NumericRange(Contract):
     """Closed non-negative numeric interval with ``min <= max``."""
 
@@ -205,8 +210,62 @@ class CountyCampaign(Contract):
 
 
 class CampaignComparison(Contract):
-    """Side-by-side comparison across multiple county campaigns."""
+    """Campaign packages for several counties, without ranking or recommendation."""
 
     campaigns: list[CountyCampaign] = Field(default_factory=list)
-    recommended_county_fips: CleanText | None = None
-    summary: CleanText = ""
+
+
+class CountyCpc(Contract):
+    """Cost-per-click range the advertiser copied from Keyword Planner for one county."""
+
+    county_fips: CountyFips
+    cpc_usd: NumericRange
+
+
+class AccountRequest(Contract):
+    """The advertiser's own numbers, applied to up to three counties."""
+
+    lead_value_usd: float = Field(gt=0)
+    conversion_rate: float = Field(gt=0, le=1)
+    conversion_margin: float = Field(default=DEFAULT_CONVERSION_MARGIN, ge=0, lt=1)
+    acceptance_rate: float | None = Field(default=None, gt=0, le=1)
+    counties: list[CountyCpc] = Field(min_length=1, max_length=MAX_ACCOUNT_COUNTIES)
+
+    @model_validator(mode="after")
+    def _reject_duplicate_counties(self) -> Self:
+        codes = [county.county_fips for county in self.counties]
+        if len(set(codes)) != len(codes):
+            raise ValueError("each county can appear only once")
+        return self
+
+
+class ConversionScenario(Contract):
+    """Auction math for one conversion rate: below, at or above the advertiser's average."""
+
+    conversion_rate: float
+    verdict: TrafficLight
+    cpl_best_usd: float
+    cpl_worst_usd: float
+    max_cpc_usd: float
+
+
+class CountyAccount(Contract):
+    """Whether one county pays off with the advertiser's numbers."""
+
+    county_fips: CountyFips
+    county_name: CleanText
+    owner_occupied: int | None
+    cpc_usd: NumericRange
+    scenarios: list[ConversionScenario]
+    verdict: TrafficLight
+    break_even_cvr: NumericRange
+    best_max_cpc_usd: float
+    blocked: bool
+
+
+class AccountComparison(Contract):
+    """Counties side by side; no ranking and no recommendation."""
+
+    acceptance_rate: float
+    acceptance_assumed: bool
+    counties: list[CountyAccount]

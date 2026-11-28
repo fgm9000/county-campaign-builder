@@ -37,7 +37,6 @@ from county_campaign_builder.prompt import (
     NOAA_SOURCE,
     SMS_MAX_CHARS,
     build_ads_and_lp_prompt,
-    build_comparison_prompt,
     build_followup_prompt,
     build_qualification_prompt,
     build_regeneration_prompt,
@@ -388,32 +387,6 @@ def build_workbook(
     wb.save(output_path)
 
 
-def _format_county_summary_line(
-    record: CountyRecord,
-    assumption: CountyAssumption,
-    vertical: VerticalConfig,
-) -> str:
-    """Format one county summary line using real auction economics for the comparison prompt."""
-    econ = calculate_unit_economics(
-        bid_per_lead_usd=assumption.bid_usd,
-        cpc_usd=NumericRange(min=assumption.min_cpc_usd, max=assumption.max_cpc_usd),
-        landing_cvr=NumericRange(min=assumption.min_cvr, max=assumption.max_cvr),
-    )
-    return (
-        f"County: {record.county_name} (FIPS {record.fips}) | Vertical: {vertical.label} | "
-        f"Verdict: {econ.verdict.upper()} | Bid: ${econ.bid_per_lead_usd:.2f} | "
-        f"Best CPL: ${econ.cpl_best_usd:.2f} | Worst CPL: ${econ.cpl_worst_usd:.2f} | "
-        f"Max Viable CPC: ${econ.max_cpc_usd:.2f} | "
-        f"Triggers: hail_reports_1in={record.hail_reports_1in} ({NOAA_SOURCE}), "
-        f"severe_wind_reports={record.severe_wind_reports} ({NOAA_SOURCE}), "
-        f"tropical_events={record.tropical_events} ({NOAA_SOURCE}), "
-        f"median_year_built={record.median_year_built} ({CENSUS_SOURCE}), "
-        f"vacancy_pct={record.vacancy_pct}% ({CENSUS_SOURCE}), "
-        f"owner_long_tenure_pct={record.owner_long_tenure_pct}% ({CENSUS_SOURCE}), "
-        f"free_and_clear_pct={record.free_and_clear_pct}% ({CENSUS_SOURCE})"
-    )
-
-
 def _build_sample_verified_facts(dallas: CountyRecord) -> list[NumericFact]:
     """Build verified NumericFact examples grounded in the authoritative Dallas County record."""
     return [
@@ -547,12 +520,6 @@ def build_playbook_markdown(
         ],
         vertical_config=motivated_seller,
     )
-    comparison_summaries = [
-        _format_county_summary_line(county_records[assumption.fips], assumption, motivated_seller)
-        for assumption in DEMO_COUNTIES
-    ]
-    comparison_prompt = build_comparison_prompt(comparison_summaries)
-
     econ_rows = []
     for assumption in DEMO_COUNTIES:
         econ = calculate_unit_economics(
@@ -681,13 +648,6 @@ def build_playbook_markdown(
             "campaign. Paste only the failed items into this prompt:\n"
         ),
         f"```text\n{regeneration_prompt}\n```\n",
-        "---\n",
-        "### Step 6 — Compare Multiple Counties for Launch Prioritization\n",
-        (
-            "Once each candidate county has verified triggers and a spreadsheet verdict from "
-            "`auction-math.xlsx`, run the executive comparison prompt to pick the launch order:\n"
-        ),
-        f"```text\n{comparison_prompt}\n```\n",
         "---\n",
         compliance_section,
         "---\n",

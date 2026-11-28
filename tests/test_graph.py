@@ -23,14 +23,11 @@ from county_campaign_builder.graph import (
     _build_human_review_list,
     _draft_and_validate_ads_and_lp,
     _draft_and_validate_followup,
-    _fallback_comparison,
     _regenerate_failed_assets,
-    _summarize_campaign,
     create_default_dependencies,
     run_campaign,
     run_county_pipeline,
     run_multi_campaign,
-    verify_comparison_recommendation,
 )
 from county_campaign_builder.llm import (
     COOK_FIPS,
@@ -39,11 +36,9 @@ from county_campaign_builder.llm import (
     PINELLAS_FIPS,
     AdsAndLandingPageOutput,
     AnthropicModelClient,
-    ComparisonOutput,
     EmailItem,
     FakeModelClient,
     FollowupOutput,
-    LlmError,
     ModelClient,
     QualificationQuestionItem,
     QualificationQuestionsOutput,
@@ -58,13 +53,11 @@ from county_campaign_builder.models import (
     AdHeadline,
     CampaignAssets,
     CampaignInput,
-    CountyCampaign,
     LandingPageTop,
     MultiCountyInput,
     NumericFact,
     NumericRange,
     QualificationQuestion,
-    UnitEconomics,
 )
 from county_campaign_builder.prompt import NOAA_SOURCE
 from county_campaign_builder.settings import Settings
@@ -82,8 +75,6 @@ class _StubModelClient:
         ads_lp_override: AdsAndLandingPageOutput | None = None,
         followup_override: FollowupOutput | None = None,
         regen_override: RegenerateOutput | None = None,
-        compare_error: bool = False,
-        compare_override: ComparisonOutput | None = None,
     ) -> None:
         self._fake = FakeModelClient(plant_trap=plant_trap)
         self._triggers_override = triggers_override
@@ -91,8 +82,6 @@ class _StubModelClient:
         self._ads_lp_override = ads_lp_override
         self._followup_override = followup_override
         self._regen_override = regen_override
-        self._compare_error = compare_error
-        self._compare_override = compare_override
         self.regenerate_calls: list[Sequence[tuple[str, str]]] = []
 
     def interpret_triggers(
@@ -145,13 +134,6 @@ class _StubModelClient:
         if self._regen_override is not None:
             return self._regen_override
         return self._fake.regenerate_assets(county_name, brand_name, failed_items, vertical_config)
-
-    def compare_counties(self, campaign_summaries: Sequence[str]) -> ComparisonOutput:
-        if self._compare_error:
-            raise LlmError("Simulated comparison failure.")
-        if self._compare_override is not None:
-            return self._compare_override
-        return self._fake.compare_counties(campaign_summaries)
 
 
 def _deps_with_model(model: ModelClient) -> CampaignDependencies:
@@ -692,11 +674,6 @@ def test_run_multi_campaign_canonical_three_counties() -> None:
         COOK_FIPS,
     ]
     assert all(c.status == "success" for c in comparison.campaigns)
-    assert comparison.recommended_county_fips == DALLAS_FIPS
-    for campaign in comparison.campaigns:
-        verdict = campaign.unit_economics.verdict.upper()
-        line = f"{campaign.county_name} (FIPS {campaign.county_fips}): {verdict}, "
-        assert line in comparison.summary
 
 
 def test_run_multi_campaign_partial_failure_degrades_gracefully() -> None:
@@ -716,10 +693,9 @@ def test_run_multi_campaign_partial_failure_degrades_gracefully() -> None:
     assert comparison.campaigns[0].status == "success"
     assert comparison.campaigns[1].status == "failed"
     assert comparison.campaigns[1].error_message == "FIPS not found in county table"
-    assert comparison.recommended_county_fips == DALLAS_FIPS
 
 
-def test_run_multi_campaign_all_fail_and_comparison_llm_error_fallbacks() -> None:
+def test_run_multi_campaign_all_fail_keeps_every_county() -> None:
     deps = create_default_dependencies(Settings(fake_model=True))
 
     all_failed = run_multi_campaign(
@@ -734,70 +710,6 @@ def test_run_multi_campaign_all_fail_and_comparison_llm_error_fallbacks() -> Non
     )
     assert len(all_failed.campaigns) == 2
     assert all(c.status == "failed" for c in all_failed.campaigns)
-    assert all_failed.recommended_county_fips is None
-    assert "All county pipelines failed" in all_failed.summary
-
-    comp_error_deps = _deps_with_model(_StubModelClient(compare_error=True))
-    fallback = run_multi_campaign(
-        MultiCountyInput(
-            county_fips_list=[DALLAS_FIPS, PINELLAS_FIPS],
-            vertical="motivated_seller",
-            bid_per_lead_usd=120.0,
-            cpc_usd=NumericRange(min=3.0, max=5.0),
-            landing_cvr=NumericRange(min=0.06, max=0.10),
-        ),
-        comp_error_deps,
-    )
-    assert fallback.recommended_county_fips == DALLAS_FIPS
-    assert "LLM comparison unavailable" in fallback.summary
-
-    # Verify _fallback_comparison priority: green beats yellow beats red.
-    mixed = [
-        CountyCampaign(
-            county_fips=COOK_FIPS,
-            county_name="Cook County, Illinois",
-            vertical="motivated_seller",
-            status="success",
-            unit_economics=UnitEconomics(
-                bid_per_lead_usd=60.0,
-                cpl_best_usd=85.71,
-                cpl_worst_usd=225.0,
-                max_cpc_usd=2.4,
-                verdict="red",
-                explanation="Red",
-            ),
-        ),
-        CountyCampaign(
-            county_fips=PINELLAS_FIPS,
-            county_name="Pinellas County, Florida",
-            vertical="motivated_seller",
-            status="success",
-            unit_economics=UnitEconomics(
-                bid_per_lead_usd=85.0,
-                cpl_best_usd=44.44,
-                cpl_worst_usd=140.0,
-                max_cpc_usd=4.25,
-                verdict="yellow",
-                explanation="Yellow",
-            ),
-        ),
-        CountyCampaign(
-            county_fips=DALLAS_FIPS,
-            county_name="Dallas County, Texas",
-            vertical="motivated_seller",
-            status="success",
-            unit_economics=UnitEconomics(
-                bid_per_lead_usd=120.0,
-                cpl_best_usd=30.0,
-                cpl_worst_usd=83.33,
-                max_cpc_usd=7.2,
-                verdict="green",
-                explanation="Green",
-            ),
-        ),
-    ]
-    ranked = _fallback_comparison(mixed, "Deterministic fallback")
-    assert ranked.recommended_county_fips == DALLAS_FIPS
 
 
 def test_run_multi_campaign_missing_comparison_in_state_fallback(
@@ -824,168 +736,10 @@ def test_run_multi_campaign_missing_comparison_in_state_fallback(
         ),
         deps,
     )
-    assert result.recommended_county_fips is None
-    assert result.summary == "Comparison was not produced by the campaign graph."
+    assert result.campaigns == []
 
 
-def test_compare_rejects_red_recommendation_and_uses_fallback() -> None:
-    mixed = [
-        CountyCampaign(
-            county_fips=COOK_FIPS,
-            county_name="Cook County, Illinois",
-            vertical="motivated_seller",
-            status="success",
-            unit_economics=UnitEconomics(
-                bid_per_lead_usd=125.0,
-                cpl_best_usd=137.5,
-                cpl_worst_usd=300.0,
-                max_cpc_usd=6.25,
-                verdict="red",
-                explanation="Red",
-            ),
-        ),
-        CountyCampaign(
-            county_fips=PINELLAS_FIPS,
-            county_name="Pinellas County, Florida",
-            vertical="motivated_seller",
-            status="success",
-            unit_economics=UnitEconomics(
-                bid_per_lead_usd=125.0,
-                cpl_best_usd=45.0,
-                cpl_worst_usd=150.0,
-                max_cpc_usd=7.5,
-                verdict="yellow",
-                explanation="Yellow",
-            ),
-        ),
-        CountyCampaign(
-            county_fips=DALLAS_FIPS,
-            county_name="Dallas County, Texas",
-            vertical="motivated_seller",
-            status="success",
-            unit_economics=UnitEconomics(
-                bid_per_lead_usd=125.0,
-                cpl_best_usd=20.0,
-                cpl_worst_usd=80.0,
-                max_cpc_usd=6.25,
-                verdict="green",
-                explanation="Green",
-            ),
-        ),
-    ]
-    comp_output = ComparisonOutput(recommended_county_fips=COOK_FIPS, summary="Pick Cook")
-    verified = verify_comparison_recommendation(mixed, comp_output)
-
-    assert verified.recommended_county_fips == DALLAS_FIPS
-    assert COOK_FIPS in verified.summary
-    assert "rejected" in verified.summary.lower()
-    assert "red" in verified.summary.lower()
-    assert DALLAS_FIPS in verified.summary
-
-
-def test_compare_rejects_unknown_or_failed_fips_and_uses_fallback() -> None:
-    unknown_deps = _deps_with_model(
-        _StubModelClient(
-            compare_override=ComparisonOutput(
-                recommended_county_fips="99999",
-                summary="Pick 99999",
-            )
-        )
-    )
-    unknown_result = run_multi_campaign(
-        MultiCountyInput(
-            county_fips_list=[DALLAS_FIPS, PINELLAS_FIPS],
-            vertical="motivated_seller",
-            bid_per_lead_usd=120.0,
-            cpc_usd=NumericRange(min=3.0, max=5.0),
-            landing_cvr=NumericRange(min=0.06, max=0.10),
-        ),
-        unknown_deps,
-    )
-    assert unknown_result.recommended_county_fips == DALLAS_FIPS
-    assert "99999" in unknown_result.summary
-    assert "rejected" in unknown_result.summary.lower()
-
-    failed_deps = _deps_with_model(
-        _StubModelClient(
-            compare_override=ComparisonOutput(
-                recommended_county_fips="99999",
-                summary="Pick failed county",
-            )
-        )
-    )
-    failed_result = run_multi_campaign(
-        MultiCountyInput(
-            county_fips_list=[DALLAS_FIPS, "99999"],
-            vertical="motivated_seller",
-            bid_per_lead_usd=120.0,
-            cpc_usd=NumericRange(min=3.0, max=5.0),
-            landing_cvr=NumericRange(min=0.06, max=0.10),
-        ),
-        failed_deps,
-    )
-    assert failed_result.recommended_county_fips == DALLAS_FIPS
-    assert "99999" in failed_result.summary
-    assert "rejected" in failed_result.summary.lower()
-
-
-def test_compare_keeps_valid_green_or_yellow_llm_recommendation() -> None:
-    yellow_deps = _deps_with_model(
-        _StubModelClient(
-            compare_override=ComparisonOutput(
-                recommended_county_fips=PINELLAS_FIPS,
-                summary="Pinellas selected on strong local triggers.",
-            )
-        )
-    )
-    result = run_multi_campaign(
-        MultiCountyInput(
-            county_fips_list=[DALLAS_FIPS, PINELLAS_FIPS],
-            vertical="motivated_seller",
-            bid_per_lead_usd=100.0,
-            cpc_usd=NumericRange(min=4.0, max=8.0),
-            landing_cvr=NumericRange(min=0.05, max=0.10),
-        ),
-        yellow_deps,
-    )
-    assert all(c.unit_economics.verdict == "yellow" for c in result.campaigns)
-    assert result.recommended_county_fips == PINELLAS_FIPS
-    # The model only proposes the county; its prose never reaches the summary.
-    assert "strong local triggers" not in result.summary
-    assert "Recommended for launch: " in result.summary
-
-
-def test_compare_all_red_counties_returns_no_recommendation() -> None:
-    red_deps = _deps_with_model(
-        _StubModelClient(
-            compare_override=ComparisonOutput(
-                recommended_county_fips=DALLAS_FIPS,
-                summary="Pick Dallas anyway",
-            )
-        )
-    )
-    result = run_multi_campaign(
-        MultiCountyInput(
-            county_fips_list=[DALLAS_FIPS, COOK_FIPS],
-            vertical="motivated_seller",
-            bid_per_lead_usd=50.0,
-            cpc_usd=NumericRange(min=10.0, max=15.0),
-            landing_cvr=NumericRange(min=0.05, max=0.08),
-        ),
-        red_deps,
-    )
-    assert all(c.unit_economics.verdict == "red" for c in result.campaigns)
-    assert result.recommended_county_fips is None
-    assert "rejected" in result.summary.lower()
-    assert "red" in result.summary.lower()
-
-    fallback_all_red = _fallback_comparison(result.campaigns, "LLM comparison unavailable")
-    assert fallback_all_red.recommended_county_fips is None
-    assert "red" in fallback_all_red.summary.lower()
-    assert "LLM comparison unavailable" in fallback_all_red.summary
-
-
-def test_canonical_benchmark_still_recommends_dallas() -> None:
+def test_canonical_benchmark_keeps_its_three_verdicts() -> None:
     deps = create_default_dependencies(Settings(fake_model=True))
     benchmark_inputs = [
         CampaignInput(
@@ -1012,38 +766,6 @@ def test_canonical_benchmark_still_recommends_dallas() -> None:
     ]
     campaigns = [run_campaign(item, deps) for item in benchmark_inputs]
     assert [c.unit_economics.verdict for c in campaigns] == ["green", "yellow", "red"]
-
-    summaries = [_summarize_campaign(c) for c in campaigns]
-    comp_output = FakeModelClient().compare_counties(summaries)
-    verified = verify_comparison_recommendation(campaigns, comp_output)
-    assert verified.recommended_county_fips == DALLAS_FIPS
-
-
-def test_comparison_summary_is_written_only_from_computed_figures() -> None:
-    campaign = run_campaign(
-        CampaignInput(
-            county_fips=DALLAS_FIPS,
-            vertical="motivated_seller",
-            bid_per_lead_usd=125.0,
-            cpc_usd=NumericRange(min=2.0, max=4.0),
-            landing_cvr=NumericRange(min=0.05, max=0.10),
-        ),
-        create_default_dependencies(Settings(fake_model=True)),
-    )
-    failed = campaign.model_copy(update={"county_fips": COOK_FIPS, "status": "failed"})
-    output = ComparisonOutput(
-        recommended_county_fips=DALLAS_FIPS, summary="Older housing guarantees profit."
-    )
-
-    result = verify_comparison_recommendation([campaign, failed], output)
-
-    assert result.summary.splitlines() == [
-        "Dallas County, Texas (FIPS 48113): GREEN, CPL $20.00 to $80.00 against a "
-        "$125.00 bid; max viable CPC $6.25.",
-        "Dallas County, Texas (FIPS 17031): no result.",
-        "Recommended for launch: Dallas County, Texas. The model proposed it and code "
-        "accepted it: the county ran successfully and its verdict is not red.",
-    ]
 
 
 @pytest.mark.parametrize(

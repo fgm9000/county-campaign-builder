@@ -297,47 +297,6 @@ Compliance Constraints (apply all rules relevant to each failed item):
 
 ---
 
-### Step 6 — Compare Multiple Counties for Launch Prioritization
-
-Once each candidate county has verified triggers and a spreadsheet verdict from `auction-math.xlsx`, run the executive comparison prompt to pick the launch order:
-
-```text
-You are a US performance marketing director evaluating county-level campaigns.
-
-County Campaign Summaries:
-County Summary 1:
-County: Dallas County, Texas (FIPS 48113) | Vertical: Motivated seller (cash offer) | Verdict: GREEN | Bid: $125.00 | Best CPL: $20.00 | Worst CPL: $80.00 | Max Viable CPC: $6.25 | Triggers: hail_reports_1in=102 (NOAA Storm Events 2020-2024), severe_wind_reports=50 (NOAA Storm Events 2020-2024), tropical_events=0 (NOAA Storm Events 2020-2024), median_year_built=1983 (U.S. Census Bureau ACS 2020-2024), vacancy_pct=7.72% (U.S. Census Bureau ACS 2020-2024), owner_long_tenure_pct=26.6% (U.S. Census Bureau ACS 2020-2024), free_and_clear_pct=42.69% (U.S. Census Bureau ACS 2020-2024)
-
-County Summary 2:
-County: Pinellas County, Florida (FIPS 12103) | Vertical: Motivated seller (cash offer) | Verdict: YELLOW | Bid: $125.00 | Best CPL: $45.00 | Worst CPL: $150.00 | Max Viable CPC: $7.50 | Triggers: hail_reports_1in=1 (NOAA Storm Events 2020-2024), severe_wind_reports=16 (NOAA Storm Events 2020-2024), tropical_events=18 (NOAA Storm Events 2020-2024), median_year_built=1977 (U.S. Census Bureau ACS 2020-2024), vacancy_pct=17.62% (U.S. Census Bureau ACS 2020-2024), owner_long_tenure_pct=22.82% (U.S. Census Bureau ACS 2020-2024), free_and_clear_pct=48.91% (U.S. Census Bureau ACS 2020-2024)
-
-County Summary 3:
-County: Cook County, Illinois (FIPS 17031) | Vertical: Motivated seller (cash offer) | Verdict: RED | Bid: $125.00 | Best CPL: $137.50 | Worst CPL: $300.00 | Max Viable CPC: $6.25 | Triggers: hail_reports_1in=94 (NOAA Storm Events 2020-2024), severe_wind_reports=455 (NOAA Storm Events 2020-2024), tropical_events=0 (NOAA Storm Events 2020-2024), median_year_built=1961 (U.S. Census Bureau ACS 2020-2024), vacancy_pct=7.74% (U.S. Census Bureau ACS 2020-2024), owner_long_tenure_pct=31.24% (U.S. Census Bureau ACS 2020-2024), free_and_clear_pct=37.61% (U.S. Census Bureau ACS 2020-2024)
-
-Task:
-Write an executive summary of at most 120 words comparing these counties and
-recommending which county should be prioritized for campaign launch. Use plain
-text without Markdown, headings or bullet symbols.
-
-Your comparison MUST address:
-1. Unit Economics (Traffic Light): compare green, yellow, and red verdicts,
-   best-case vs. worst-case CPL relative to lead bid, and max viable CPC.
-2. Market Triggers: compare the strength and relevance of verified local triggers
-   from Census ACS and NOAA storm records.
-3. Launch Recommendation: identify the top-priority county (name and FIPS if
-   available), explain the rationale, and note any economic or compliance caveats
-   (especially if top candidates are yellow or red).
-
-Rules:
-- Base your analysis strictly on the summaries above.
-- NEVER invent numbers, alter traffic-light verdicts, or extrapolate metrics.
-- NEVER promise profit or outcomes (no 'guarantee' and no 'no risk'): a verdict
-  only compares example inputs with the bid.
-- Do not draw conclusions the figures do not show, such as turnover or distress.
-```
-
----
-
 ## Compliance Guardrails (Non-Negotiable)
 
 > **Disclaimer:** Automated checks against public rule texts; not legal advice. A human reviews every package before use.

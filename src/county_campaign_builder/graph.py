@@ -31,9 +31,7 @@ from county_campaign_builder.domain import (
 from county_campaign_builder.economics import calculate_unit_economics
 from county_campaign_builder.llm import (
     AnthropicModelClient,
-    ComparisonOutput,
     FakeModelClient,
-    LlmError,
     ModelClient,
 )
 from county_campaign_builder.models import (
@@ -54,15 +52,11 @@ from county_campaign_builder.models import (
     NumericRange,
     QualificationQuestion,
     SMSMessage,
-    TrafficLight,
     UnitEconomics,
     Vertical,
     normalize_nfc,
 )
 from county_campaign_builder.settings import Settings
-
-_VERDICT_PRIORITY: dict[TrafficLight, int] = {"green": 0, "yellow": 1, "red": 2}
-
 
 # Stages in the order the county pipeline completes them.
 STAGE_ECONOMICS = "computing_economics"
@@ -897,131 +891,6 @@ def run_county_pipeline(
         )
 
 
-def _summarize_campaign(campaign: CountyCampaign) -> str:
-    """Format a grounded text summary of a CountyCampaign for cross-county comparison."""
-    econ = campaign.unit_economics
-    if campaign.status == "failed":
-        return (
-            f"County: {campaign.county_name} (FIPS {campaign.county_fips}) | "
-            f"Status: failed | Error: {campaign.error_message or 'Unknown error'} | "
-            f"Unit Economics: verdict={econ.verdict}, bid=${econ.bid_per_lead_usd:.2f}, "
-            f"cpl_best=${econ.cpl_best_usd:.2f}, cpl_worst=${econ.cpl_worst_usd:.2f}, "
-            f"max_cpc=${econ.max_cpc_usd:.2f}"
-        )
-
-    fact_lines = "; ".join(
-        f"{fact.claim} [{fact.field}={fact.value}, {fact.status}, {fact.source}]"
-        for fact in campaign.facts
-    )
-    return (
-        f"County: {campaign.county_name} (FIPS {campaign.county_fips}) | "
-        f"Vertical: {campaign.vertical} | Status: {campaign.status} | "
-        f"Unit Economics: verdict={econ.verdict}, bid=${econ.bid_per_lead_usd:.2f}, "
-        f"cpl_best=${econ.cpl_best_usd:.2f}, cpl_worst=${econ.cpl_worst_usd:.2f}, "
-        f"max_cpc=${econ.max_cpc_usd:.2f} ({econ.explanation}) | "
-        f"Facts: {fact_lines or 'None'} | "
-        f"Corrections: {len(campaign.corrections)} | "
-        f"Human review items: {len(campaign.needs_human_review)}"
-    )
-
-
-def _county_line(campaign: CountyCampaign) -> str:
-    """One county in the comparison summary, built only from computed figures."""
-    name = f"{campaign.county_name} (FIPS {campaign.county_fips})"
-    if campaign.status != "success":
-        return f"{name}: no result."
-    econ = campaign.unit_economics
-    return (
-        f"{name}: {econ.verdict.upper()}, CPL ${econ.cpl_best_usd:.2f} to "
-        f"${econ.cpl_worst_usd:.2f} against a ${econ.bid_per_lead_usd:.2f} bid; "
-        f"max viable CPC ${econ.max_cpc_usd:.2f}."
-    )
-
-
-def _comparison_summary(campaigns: list[CountyCampaign], decision: str) -> str:
-    """Summary shown to the operator: county lines from code, then the decision."""
-    return "\n".join([*(_county_line(c) for c in campaigns), decision])
-
-
-def _fallback_comparison(campaigns: list[CountyCampaign], note: str) -> CampaignComparison:
-    """Build a deterministic comparison when LLM comparison cannot run or is rejected."""
-    successful = [campaign for campaign in campaigns if campaign.status == "success"]
-    if not successful:
-        return CampaignComparison(
-            campaigns=campaigns,
-            recommended_county_fips=None,
-            summary=note,
-        )
-
-    eligible = [campaign for campaign in successful if campaign.unit_economics.verdict != "red"]
-    if not eligible:
-        return CampaignComparison(
-            campaigns=campaigns,
-            recommended_county_fips=None,
-            summary=_comparison_summary(
-                campaigns,
-                "No county recommended: all successful counties have a red "
-                f"unit-economics verdict. ({note})",
-            ),
-        )
-
-    best = min(
-        eligible,
-        key=lambda c: (
-            _VERDICT_PRIORITY[c.unit_economics.verdict],
-            c.unit_economics.cpl_worst_usd,
-        ),
-    )
-    return CampaignComparison(
-        campaigns=campaigns,
-        recommended_county_fips=best.county_fips,
-        summary=_comparison_summary(
-            campaigns,
-            f"Recommended county: {best.county_name} (FIPS {best.county_fips}) "
-            f"with verdict {best.unit_economics.verdict} and worst-case CPL "
-            f"${best.unit_economics.cpl_worst_usd:.2f}. ({note})",
-        ),
-    )
-
-
-def verify_comparison_recommendation(
-    ordered_campaigns: list[CountyCampaign],
-    comp_output: ComparisonOutput,
-) -> CampaignComparison:
-    """Enforce code authority over LLM county recommendation (reject red or unknown FIPS)."""
-    successful_by_fips = {
-        campaign.county_fips: campaign
-        for campaign in ordered_campaigns
-        if campaign.status == "success"
-    }
-    recommended = comp_output.recommended_county_fips.strip()
-    if recommended not in successful_by_fips:
-        proposed = recommended or "<empty>"
-        return _fallback_comparison(
-            ordered_campaigns,
-            f"LLM recommendation '{proposed}' rejected: FIPS is not among successful "
-            "county campaigns.",
-        )
-
-    chosen = successful_by_fips[recommended]
-    if chosen.unit_economics.verdict == "red":
-        return _fallback_comparison(
-            ordered_campaigns,
-            f"LLM recommendation '{recommended}' ({chosen.county_name}) rejected: "
-            "unit-economics verdict is red.",
-        )
-
-    return CampaignComparison(
-        campaigns=ordered_campaigns,
-        recommended_county_fips=recommended,
-        summary=_comparison_summary(
-            ordered_campaigns,
-            f"Recommended for launch: {chosen.county_name}. The model proposed it and code "
-            "accepted it: the county ran successfully and its verdict is not red.",
-        ),
-    )
-
-
 def fan_out_counties(state: OverallState) -> list[Send]:
     """Fan out each target county FIPS into an independent ``run_county`` graph branch."""
     return [
@@ -1042,46 +911,26 @@ def fan_out_counties(state: OverallState) -> list[Send]:
 def compile_campaign_graph(
     deps: CampaignDependencies,
 ) -> CompiledStateGraph[OverallState, None, OverallState, OverallState]:
-    """Compile the multi-county LangGraph workflow with ``Send`` fan-out and comparison."""
+    """Compile the multi-county LangGraph workflow with ``Send`` fan-out, one branch per county."""
 
     def run_county_node(state: CountyInputDict) -> dict[str, list[CountyCampaign]]:
         campaign = run_county_pipeline(state, deps)
         return {"campaigns": [campaign]}
 
-    def compare_counties_node(state: OverallState) -> dict[str, CampaignComparison]:
+    def collect_counties_node(state: OverallState) -> dict[str, CampaignComparison]:
         order_index = {fips: idx for idx, fips in enumerate(state["county_fips_list"])}
-        ordered_campaigns = sorted(
+        ordered = sorted(
             state["campaigns"],
             key=lambda c: order_index.get(c.county_fips, len(order_index)),
         )
-        successful = [campaign for campaign in ordered_campaigns if campaign.status == "success"]
-        if not successful:
-            return {
-                "comparison": _fallback_comparison(
-                    ordered_campaigns,
-                    "All county pipelines failed; no launch county recommended.",
-                )
-            }
-
-        summaries = [_summarize_campaign(campaign) for campaign in ordered_campaigns]
-        try:
-            comp_output = deps.model.compare_counties(summaries)
-        except LlmError as exc:
-            return {
-                "comparison": _fallback_comparison(
-                    ordered_campaigns,
-                    f"LLM comparison unavailable: {exc}",
-                )
-            }
-
-        return {"comparison": verify_comparison_recommendation(ordered_campaigns, comp_output)}
+        return {"comparison": CampaignComparison(campaigns=ordered)}
 
     builder: StateGraph[OverallState, None, OverallState, OverallState] = StateGraph(OverallState)
     builder.add_node("run_county", run_county_node)
-    builder.add_node("compare_counties", compare_counties_node)
+    builder.add_node("collect_counties", collect_counties_node)
     builder.add_conditional_edges(START, fan_out_counties, ["run_county"])
-    builder.add_edge("run_county", "compare_counties")
-    builder.add_edge("compare_counties", END)
+    builder.add_edge("run_county", "collect_counties")
+    builder.add_edge("collect_counties", END)
     return builder.compile()
 
 
@@ -1101,7 +950,7 @@ def run_multi_campaign(
     input_data: MultiCountyInput,
     deps: CampaignDependencies,
 ) -> CampaignComparison:
-    """Run the multi-county campaign graph and return the cross-county comparison."""
+    """Run the multi-county campaign graph and return one package per county."""
     graph = compile_campaign_graph(deps)
     initial_state: OverallState = {
         "county_fips_list": list(input_data.county_fips_list),
@@ -1117,9 +966,4 @@ def run_multi_campaign(
     if isinstance(comparison, CampaignComparison):
         return comparison
     campaigns = final_state.get("campaigns")
-    resolved_campaigns = campaigns if isinstance(campaigns, list) else []
-    return CampaignComparison(
-        campaigns=resolved_campaigns,
-        recommended_county_fips=None,
-        summary="Comparison was not produced by the campaign graph.",
-    )
+    return CampaignComparison(campaigns=campaigns if isinstance(campaigns, list) else [])

@@ -11,7 +11,7 @@ flowchart TB
     end
     subgraph CloudRun[Cloud Run · 512 MB · min 0 / max 1 · timeout 120s]
         API[api.py<br/>RequestGuard · código · rate limit · FIPS · SSE]
-        G[graph.py<br/>LangGraph · fan-out Send · compare_counties]
+        G[graph.py<br/>LangGraph · fan-out Send · collect_counties]
         D[domain.py & economics.py<br/>verificador numérico · compliance · leilão]
         CD[county_data.py<br/>data/counties.parquet · 3.222 condados]
         CFG[config/<br/>verticals.json · compliance.json]
@@ -85,7 +85,7 @@ sequenceDiagram
 | `domain.py` | Guardrails puros de domínio: `verify_numeric_facts`, `check_character_limit`, `find_fair_housing_violations`, `validate_sms`, `validate_consent_disclosure`, `detect_human_review_triggers`, `match_qualification_questions` | `county_data`, `models` |
 | `prompt.py` | Construtores determinísticos de prompt para gatilhos, qualificação, anúncios/LP, follow-up, regeneração direcionada e comparação (compartilhados literalmente com `playbook/README.md`) | `county_data`, `domain`, `models` |
 | `llm.py` | `ModelClient` (`Protocol`), DTOs estruturados, `AnthropicModelClient` (`claude-haiku-4-5` e `claude-sonnet-4-5`) e `FakeModelClient` determinístico (incluindo a armadilha de granizo em Dallas) | `county_data`, `domain`, `models`, `prompt`, SDK `anthropic` |
-| `graph.py` | `run_county_pipeline`, fan-out LangGraph com `Send` (`fan_out_counties`), `compare_counties_node`, `run_campaign` e `run_multi_campaign` | todos acima |
+| `graph.py` | `run_county_pipeline`, fan-out LangGraph com `Send` (`fan_out_counties`), `collect_counties_node`, `run_campaign` e `run_multi_campaign` | todos acima |
 | `limits.py` | `StrictRateLimiter` (janela deslizante de 60 s por IP + cota diária UTC) e `client_ip` (último salto de `X-Forwarded-For`) | — |
 | `settings.py` | Configuração tipada com `pydantic-settings`, `hide_input_in_errors=True` e validação de segredos em modo ao vivo | `pydantic-settings` |
 | `api.py` | App FastAPI, `RequestGuard`, `/v1/campaigns`, `/v1/campaigns/stream` (SSE), `/health`, CORS e logs JSON sem PII | todos acima |
@@ -106,9 +106,9 @@ Execuções multi-condado (`MultiCountyInput`, até `MAX_COUNTIES_PER_COMPARISON
   - Cada nó `run_county` executa `run_county_pipeline(state, deps)` e retorna `{"campaigns": [campaign]}`, agregado pelo reducer `operator.add`.
 - **Isolamento independente e degradação graciosa:**
   - `run_county_pipeline` envolve toda a execução por condado em `try/except`. Se um condado falhar (FIPS desconhecido, vertical inválida, `LlmError` ou exceção inesperada), apenas aquele ramo retorna `CountyCampaign(status="failed", error_message=..., unit_economics=...)` (usando `_fallback_unit_economics` se a economia ainda não tiver sido calculada). Os demais condados continuam normalmente e a comparação é concluída.
-- **Agregação e recomendação (`compare_counties`):**
-  - Após o término de todos os ramos `Send`, `compare_counties_node` reordena `state["campaigns"]` pela ordem original de `county_fips_list`, resume os dados ancorados com `_summarize_campaign` e chama `deps.model.compare_counties(summaries)` (`claude-sonnet-4-5`) para obter uma proposta de condado. `verify_comparison_recommendation` rejeita condado vermelho ou desconhecido, e o resumo é escrito pelo código a partir dos números calculados; o texto do modelo é descartado.
-  - Se todos os condados falharem ou se `compare_counties` levantar `LlmError`, `_fallback_comparison` seleciona deterministicamente o melhor condado bem-sucedido por `_VERDICT_PRIORITY` (`green` < `yellow` < `red`) e menor CPL no pior cenário (`cpl_worst_usd`).
+- **Coleta (`collect_counties`):**
+  - Após o término de todos os ramos `Send`, os pacotes voltam à ordem original de `county_fips_list`. Não há ranking nem recomendação.
+  - A comparação do anunciante (`POST /v1/counties/compare`) é só código: três cenários de conversão por condado e nenhuma chamada de modelo.
 
 ---
 

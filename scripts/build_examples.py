@@ -1,7 +1,7 @@
 """Generate the static demo fixtures in web/examples.json.
 
 Runs the three canonical demo counties (Dallas, Pinellas, Cook) and serializes the
-campaign outputs and cross-county comparison for the static web playground.
+campaign outputs for the static web playground.
 
 By default a scripted stand-in model runs offline (``source: "simulated"``). With
 ``--live`` the real Anthropic models run (``source: "live"``); the SDK reads
@@ -27,10 +27,8 @@ if str(SRC_DIR) not in sys.path:
 
 from county_campaign_builder.graph import (
     CampaignDependencies,
-    _summarize_campaign,
     create_default_dependencies,
     run_campaign,
-    verify_comparison_recommendation,
 )
 from county_campaign_builder.llm import (
     COOK_FIPS,
@@ -40,7 +38,6 @@ from county_campaign_builder.llm import (
     FakeModelClient,
 )
 from county_campaign_builder.models import (
-    CampaignComparison,
     CampaignInput,
     CountyCampaign,
     NumericRange,
@@ -96,10 +93,6 @@ def build_examples_payload(
         details = "; ".join(f"{c.county_fips}: {c.error_message}" for c in failed)
         raise RuntimeError(f"county pipeline failed, examples not written: {details}")
 
-    summaries = [_summarize_campaign(campaign) for campaign in campaigns]
-    comp_output = deps.model.compare_counties(summaries)
-    comparison: CampaignComparison = verify_comparison_recommendation(campaigns, comp_output)
-
     resolved_date = (
         generated_at if generated_at is not None else datetime.now(UTC).date().isoformat()
     )
@@ -118,7 +111,6 @@ def build_examples_payload(
             }
             for item in CANONICAL_INPUTS
         },
-        "comparison": comparison.model_dump(mode="json"),
         "campaigns": [campaign.model_dump(mode="json") for campaign in campaigns],
     }
 

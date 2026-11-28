@@ -273,38 +273,3 @@ def build_regeneration_prompt(
         '  blockbusting ("neighborhood is changing", etc.).\n'
         "- Grounding: NEVER invent numbers or make unverifiable guarantees."
     )
-
-
-def build_comparison_prompt(campaign_summaries: Sequence[str]) -> str:
-    """Build the prompt for an executive comparison and county launch recommendation."""
-    if campaign_summaries:
-        summaries_block = "\n\n".join(
-            f"County Summary {idx}:\n{summary}"
-            for idx, summary in enumerate(campaign_summaries, start=1)
-        )
-    else:
-        summaries_block = "No county campaign summaries provided."
-
-    return (
-        "You are a US performance marketing director evaluating county-level campaigns.\n\n"
-        "County Campaign Summaries:\n"
-        f"{summaries_block}\n\n"
-        "Task:\n"
-        "Write an executive summary of at most 120 words comparing these counties and\n"
-        "recommending which county should be prioritized for campaign launch. Use plain\n"
-        "text without Markdown, headings or bullet symbols.\n\n"
-        "Your comparison MUST address:\n"
-        "1. Unit Economics (Traffic Light): compare green, yellow, and red verdicts,\n"
-        "   best-case vs. worst-case CPL relative to lead bid, and max viable CPC.\n"
-        "2. Market Triggers: compare the strength and relevance of verified local triggers\n"
-        "   from Census ACS and NOAA storm records.\n"
-        "3. Launch Recommendation: identify the top-priority county (name and FIPS if\n"
-        "   available), explain the rationale, and note any economic or compliance caveats\n"
-        "   (especially if top candidates are yellow or red).\n\n"
-        "Rules:\n"
-        "- Base your analysis strictly on the summaries above.\n"
-        "- NEVER invent numbers, alter traffic-light verdicts, or extrapolate metrics.\n"
-        "- NEVER promise profit or outcomes (no 'guarantee' and no 'no risk'): a verdict\n"
-        "  only compares example inputs with the bid.\n"
-        "- Do not draw conclusions the figures do not show, such as turnover or distress."
-    )

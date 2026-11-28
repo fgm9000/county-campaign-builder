@@ -19,7 +19,6 @@ from county_campaign_builder.prompt import (
     NOAA_SOURCE,
     SMS_MAX_CHARS,
     build_ads_and_lp_prompt,
-    build_comparison_prompt,
     build_followup_prompt,
     build_qualification_prompt,
     build_regeneration_prompt,
@@ -50,7 +49,6 @@ COUNTIES_PARQUET_PATH: Path = cast(Path, _mod.COUNTIES_PARQUET_PATH)
 DEMO_COUNTIES: list[Any] = cast("list[Any]", _mod.DEMO_COUNTIES)
 SUMMARY_HEADERS: tuple[str, ...] = cast("tuple[str, ...]", _mod.SUMMARY_HEADERS)
 _build_sample_verified_facts: Any = _mod._build_sample_verified_facts
-_format_county_summary_line: Any = _mod._format_county_summary_line
 build_playbook_markdown: Any = _mod.build_playbook_markdown
 build_workbook: Any = _mod.build_workbook
 
@@ -172,12 +170,6 @@ def test_playbook_readme_contains_exact_prompts_and_compliance_guardrails() -> N
                 ),
             ],
             vertical_config=motivated_seller,
-        ),
-        build_comparison_prompt(
-            [
-                _format_county_summary_line(county_records[c.fips], c, motivated_seller)
-                for c in DEMO_COUNTIES
-            ]
         ),
     )
     for prompt_text in expected_prompts:

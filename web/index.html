@@ -61,7 +61,7 @@
             <div class="pillar-icon">📊</div>
             <h3 class="pillar-title" data-i18n="pillar1Title">Deterministic Auction Math</h3>
             <p class="pillar-text" data-i18n="pillar1Text">
-              Before any spend, pure code computes CPL range, max viable CPC, and a Green, Yellow, or Red verdict against the lead bid — and rejects red or unknown county recommendations.
+              Before any spend, pure code computes CPL range, max viable CPC, and a Green, Yellow, or Red verdict against the lead bid, and refuses to generate ads for a county that does not close.
             </p>
           </div>
           <div class="pillar-card">
@@ -103,7 +103,6 @@
               <span class="eyebrow" data-i18n="auctionEyebrow">Deterministic Code Math (Never LLM)</span>
               <h3 id="auctionTitle" class="card-title" data-i18n="auctionTitle">Multi-County Auction Math</h3>
             </div>
-            <span id="recommendedPill" class="pill pill-green" hidden></span>
           </div>
 
           <div class="table-wrap">
@@ -126,7 +125,6 @@
             </table>
           </div>
 
-          <p id="comparisonSummary" class="summary-callout" hidden></p>
           <div class="assumptions-callout" role="note">
             <span class="assumptions-badge" data-i18n="assumptionsBadge">Example Inputs</span>
             <p class="assumptions-text" id="assumptionsText">CPC and landing-page CVR ranges in this pre-computed benchmark are example inputs (Dallas $2–$4 CPC / 5–10% CVR; Pinellas $4.50–$9 CPC / 6–10% CVR; Cook $11–$15 CPC / 5–8% CVR), not live ad-platform market data.</p>
@@ -165,7 +163,7 @@
               </div>
               <div class="division-item">
                 <dt class="division-role role-code" data-i18n="roleCode">Code</dt>
-                <dd data-i18n="roleCodeDesc">Computes CPL &amp; max CPC; keeps final call on county recommendation; verifies numbers vs. NOAA/Census; enforces char limits, TCPA &amp; Fair Housing.</dd>
+                <dd data-i18n="roleCodeDesc">Computes CPL &amp; max CPC; refuses counties that do not close; verifies numbers vs. NOAA/Census; enforces char limits, TCPA &amp; Fair Housing.</dd>
               </div>
               <div class="division-item">
                 <dt class="division-role role-human" data-i18n="roleHuman">Human</dt>

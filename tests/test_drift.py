@@ -19,7 +19,7 @@ from county_campaign_builder.domain import NUMERIC_ABS_TOLERANCE
 from county_campaign_builder.economics import calculate_unit_economics
 from county_campaign_builder.graph import create_default_dependencies
 from county_campaign_builder.llm import COOK_FIPS, DALLAS_FIPS, PINELLAS_FIPS, FakeModelClient
-from county_campaign_builder.models import CampaignComparison, CampaignInput, CountyCampaign
+from county_campaign_builder.models import CampaignInput, CountyCampaign
 from county_campaign_builder.settings import Settings
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -65,10 +65,8 @@ def test_examples_json_exists_and_is_valid_json() -> None:
         "source",
         "generated_at",
         "canonical_inputs",
-        "comparison",
         "campaigns",
     }
-    CampaignComparison.model_validate(data["comparison"])
 
 
 def test_examples_contains_canonical_counties_and_verdicts() -> None:
@@ -88,10 +86,6 @@ def test_examples_contains_canonical_counties_and_verdicts() -> None:
         PINELLAS_FIPS: "yellow",
         COOK_FIPS: "red",
     }
-
-    comparison = CampaignComparison.model_validate(data["comparison"])
-    # Real models may pick either county that closes; code never lets a red one through.
-    assert comparison.recommended_county_fips in {DALLAS_FIPS, PINELLAS_FIPS}
 
 
 def test_offline_dallas_has_numeric_correction_trap() -> None:
