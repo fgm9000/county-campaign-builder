@@ -5,6 +5,8 @@
  * All dynamic values from JSON or SSE are rendered exclusively via textContent.
  */
 
+import { breakEvenCvrValues, profitableRange } from "./break_even.js";
+
 const LANG_STORAGE_KEY = "ccb-lang";
 const DEFAULT_LANG = "en";
 const LIVE_TIMEOUT_MS = 120_000;
@@ -71,9 +73,9 @@ const I18N = {
     colMaxCpc: "Max CPC",
     colMath: "Auction Math Explanation",
     loadingExamples: "Loading county auction math…",
-    assumptionsBadge: "Operator Inputs",
+    assumptionsBadge: "Example Inputs",
     assumptionsNote:
-      "CPC and landing-page CVR ranges in this pre-computed benchmark are illustrative operator inputs (Dallas $2–$4 CPC / 5–10% CVR; Pinellas $4.50–$9 CPC / 6–10% CVR; Cook $11–$15 CPC / 5–8% CVR), not live ad-platform market data.",
+      "CPC and landing-page CVR ranges in this pre-computed benchmark are example inputs (Dallas $2–$4 CPC / 5–10% CVR; Pinellas $4.50–$9 CPC / 6–10% CVR; Cook $11–$15 CPC / 5–8% CVR), not live ad-platform market data.",
     correctionEyebrow: "Data-to-Copy Live Proof",
     correctionTitle: "Real County Pressures → Grounded Copy",
     correctedAuditedBadge: "Census + NOAA Grounded",
@@ -142,7 +144,17 @@ const I18N = {
     metricCplBest: "Best-Case CPL",
     metricCplWorst: "Worst-Case CPL",
     metricMaxCpc: "Max Viable CPC",
-    assumptionsLine: "Operator inputs: CPC {cpcMin}–{cpcMax} · Landing CVR {cvrMin}–{cvrMax}",
+    assumptionsLine: "Example inputs: CPC {cpcMin}–{cpcMax} · Landing CVR {cvr}",
+    profitBand:
+      "Below {cvrMin} CVR a lead costs more than the bid at any CPC in this range; from {cvrMax} up it stays within the bid at every CPC.",
+    estimateGreen:
+      "At the estimated {cvr} CVR, lead cost stays within the bid across the whole CPC range ({cpcMin}–{cpcMax}); the bid covers clicks up to {maxCpc}.",
+    estimateYellow:
+      "At the estimated {cvr} CVR, lead cost stays within the bid from {cpcMin} to {maxCpc} per click; above that, a lead costs more than the bid.",
+    estimateRed:
+      "At the estimated {cvr} CVR, no CPC in this range closes: the bid covers clicks only up to {maxCpc}, below the {cpcMin} minimum.",
+    breakEvenLine:
+      "Break-even CVR: {cvrMin}–{cvrMax} (the landing page conversion needed to cover the {bid} bid at CPC {cpcMin}–{cpcMax})",
     factsTitle: "County Intelligence & Audited Facts (B2B Strategy)",
     factsSubtitle: "Official U.S. Census Bureau & NOAA demographic/climate data used by media buyers and acquisition teams to evaluate equity, repair risks, and calibrate local ad spend.",
     sourceLabel: "Source:",
@@ -200,9 +212,13 @@ const I18N = {
     fBid: "Bid per Lead ($ USD)",
     fCpcMin: "Min CPC ($ USD)",
     fCpcMax: "Max CPC ($ USD)",
-    fCvrMin: "Min Landing CVR (%)",
+    fCvr: "Estimated Landing CVR (%)",
     fCvrHint: "Entered as % (e.g. 5.0 = 5.0% CVR)",
-    fCvrMax: "Max Landing CVR (%)",
+    fCpcRangeHint:
+      "Example values. In production, this range would be pulled from Google's Keyword Planner (top-of-page bid, low and high) for the county, not typed by the operator.",
+    fCvrEstimateHint:
+      "Example estimate. In production, it would start from the operator's own landing page history, or from an industry benchmark flagged as an estimate.",
+    fExamplesNote: "Pre-filled CPC and CVR are Dallas examples; changing the FIPS does not update them.",
     fAccessCode: "Access Code",
     fAccessHint: "Held in memory for this tab only; never saved.",
     liveRunBtn: "Run Live Campaign",
@@ -221,7 +237,7 @@ const I18N = {
       "Live API endpoint is not configured in web/config.json (apiUrl is empty). Static pre-computed counties work offline; clicking Run Live Campaign will try same-origin /v1/campaigns/stream or guide you back to the examples.",
     errExamplesLoad:
       "Could not load web/examples.json. If opening via file://, serve the web/ directory over HTTP (e.g. python -m http.server).",
-    errInvalidForm: "Check your inputs: FIPS must be 5 digits, Bid > 0, Min <= Max for CPC and CVR (0.1%–100%).",
+    errInvalidForm: "Check your inputs: FIPS must be 5 digits, Bid > 0, Min CPC <= Max CPC, CVR above 0% and up to 100%.",
     errUnauthorized: "Invalid or missing access code (HTTP 401). Please verify your code and try again.",
     errRateLimited: "Rate limit exceeded (HTTP 429). Please retry in {seconds}s.",
     errRateLimitedNoWait: "Rate limit exceeded (HTTP 429). Please wait before retrying.",
@@ -272,9 +288,9 @@ const I18N = {
     colMaxCpc: "CPC Máx.",
     colMath: "Explicação da Conta",
     loadingExamples: "Carregando conta do leilão…",
-    assumptionsBadge: "Premissas do Operador",
+    assumptionsBadge: "Valores de Exemplo",
     assumptionsNote:
-      "As faixas de CPC e conversão (CVR) neste benchmark pré-computado são entradas ilustrativas do operador (Dallas $2–$4 CPC / 5–10% CVR; Pinellas $4.50–$9 CPC / 6–10% CVR; Cook $11–$15 CPC / 5–8% CVR), não dados ao vivo da plataforma de anúncios.",
+      "As faixas de CPC e conversão (CVR) neste benchmark pré-computado são valores de exemplo (Dallas $2–$4 CPC / 5–10% CVR; Pinellas $4.50–$9 CPC / 6–10% CVR; Cook $11–$15 CPC / 5–8% CVR), não dados ao vivo da plataforma de anúncios.",
     correctionEyebrow: "Prova ao Vivo: Dados → Copy",
     correctionTitle: "Pressões Reais → Copy Ancorada em Fatos",
     correctedAuditedBadge: "Ancorado Censo + NOAA",
@@ -343,7 +359,17 @@ const I18N = {
     metricCplBest: "Melhor CPL",
     metricCplWorst: "Pior CPL",
     metricMaxCpc: "CPC Máx. Viável",
-    assumptionsLine: "Premissas do operador: CPC {cpcMin}–{cpcMax} · CVR da LP {cvrMin}–{cvrMax}",
+    assumptionsLine: "Valores de exemplo: CPC {cpcMin}–{cpcMax} · CVR da LP {cvr}",
+    profitBand:
+      "Abaixo de {cvrMin} de CVR, o lead custa mais que o lance com qualquer CPC da faixa; a partir de {cvrMax}, fica dentro do lance com todos.",
+    estimateGreen:
+      "Com a CVR estimada de {cvr}, o custo do lead fica dentro do lance em toda a faixa de CPC ({cpcMin}–{cpcMax}); o lance cobre cliques de até {maxCpc}.",
+    estimateYellow:
+      "Com a CVR estimada de {cvr}, o custo do lead fica dentro do lance com cliques de {cpcMin} a {maxCpc}; acima disso, o lead custa mais que o lance.",
+    estimateRed:
+      "Com a CVR estimada de {cvr}, nenhum CPC da faixa fecha a conta: o lance cobre cliques só até {maxCpc}, abaixo do mínimo de {cpcMin}.",
+    breakEvenLine:
+      "CVR de equilíbrio: {cvrMin}–{cvrMax} (conversão da landing page necessária para cobrir o lance de {bid} com CPC de {cpcMin}–{cpcMax})",
     factsTitle: "Dossiê de Mercado & Fatos Auditados (Estratégia B2B)",
     factsSubtitle: "Métricas oficiais do Censo dos EUA e NOAA utilizadas pela equipe de aquisição imobiliária para analisar o mercado do condado e calibrar lances de leilão.",
     sourceLabel: "Fonte:",
@@ -401,9 +427,13 @@ const I18N = {
     fBid: "Lance por Lead ($ USD)",
     fCpcMin: "CPC Mínimo ($ USD)",
     fCpcMax: "CPC Máximo ($ USD)",
-    fCvrMin: "CVR Mínima da LP (%)",
+    fCvr: "CVR Estimada da LP (%)",
     fCvrHint: "Informe em % (ex.: 5.0 = 5.0% de conversão)",
-    fCvrMax: "CVR Máxima da LP (%)",
+    fCpcRangeHint:
+      "Valores de exemplo. Em produção, essa faixa viria do Planejador de Palavras-chave do Google (lance de topo de página, baixo e alto) para o condado, em vez de ser digitada pelo operador.",
+    fCvrEstimateHint:
+      "Estimativa de exemplo. Em produção, ela partiria do histórico das landing pages do próprio operador, ou de um benchmark do setor sinalizado como estimativa.",
+    fExamplesNote: "O CPC e a CVR já preenchidos são exemplos de Dallas; trocar o FIPS não os atualiza.",
     fAccessCode: "Código de Acesso",
     fAccessHint: "Mantido apenas em memória nesta aba; nunca salvo.",
     liveRunBtn: "Rodar Campanha ao Vivo",
@@ -423,7 +453,7 @@ const I18N = {
     errExamplesLoad:
       "Não foi possível carregar web/examples.json. Se abriu via file://, sirva a pasta web/ via HTTP (ex.: python -m http.server).",
     errInvalidForm:
-      "Verifique os campos: FIPS deve ter 5 dígitos, Lance > 0, Mín <= Máx para CPC e CVR (0.1%–100%).",
+      "Verifique os campos: FIPS deve ter 5 dígitos, Lance > 0, CPC mínimo <= máximo, CVR acima de 0% e até 100%.",
     errUnauthorized: "Código de acesso inválido ou ausente (HTTP 401). Verifique o código e tente novamente.",
     errRateLimited: "Limite de requisições atingido (HTTP 429). Tente novamente em {seconds}s.",
     errRateLimitedNoWait: "Limite de requisições atingido (HTTP 429). Aguarde antes de tentar novamente.",
@@ -506,6 +536,29 @@ function formatTopicLabel(topic) {
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
+}
+
+function breakEvenNode(bidUsd, inputAssumptions) {
+  const values = breakEvenCvrValues(bidUsd, inputAssumptions?.cpc_usd);
+  return values ? el("p", "sub-card-meta", t("breakEvenLine", values)) : null;
+}
+
+function formatCvrRange(range) {
+  if (range.min === range.max) return fmtPct(range.min);
+  return `${fmtPct(range.min)}–${fmtPct(range.max)}`;
+}
+
+function profitCard(econ, inputAssumptions) {
+  const values = breakEvenCvrValues(econ.bid_per_lead_usd, inputAssumptions?.cpc_usd);
+  if (!values) return null;
+  const card = el("div", "sub-card");
+  const outcome = profitableRange(econ, inputAssumptions.cpc_usd, inputAssumptions.landing_cvr);
+  if (outcome) card.appendChild(el("p", "sub-card-text", t(outcome.key, outcome.values)));
+  card.append(
+    el("p", "sub-card-meta", t("breakEvenLine", values)),
+    el("p", "sub-card-meta", t("profitBand", values))
+  );
+  return card;
 }
 
 function verdictPillClass(verdict) {
@@ -619,7 +672,13 @@ function renderAuctionMathTable() {
 
     // Explicit math explanation
     const explainClass = verdict === "red" ? "math-explain-cell math-explain-red" : "math-explain-cell";
-    row.appendChild(el("td", explainClass, econ.explanation || ""));
+    const explainTd = el("td", explainClass, econ.explanation || "");
+    const breakEven = breakEvenNode(
+      econ.bid_per_lead_usd,
+      state.examples?.canonical_inputs?.[campaign.county_fips]
+    );
+    if (breakEven) explainTd.appendChild(breakEven);
+    row.appendChild(explainTd);
 
     row.addEventListener("click", (ev) => {
       if (ev.target !== countyBtn) selectCountyFromTable(campaign.county_fips);
@@ -721,6 +780,12 @@ function renderUnitEconomicsSection(campaign, inputAssumptions) {
   head.appendChild(el("span", verdictPillClass(verdict), tNested("verdicts", verdict, verdict.toUpperCase())));
   section.appendChild(head);
 
+  const card = profitCard(econ, inputAssumptions);
+  if (card) {
+    card.style.marginBottom = "10px";
+    section.appendChild(card);
+  }
+
   const grid = el("div", "econ-grid");
   const metrics = [
     [t("metricBid"), fmtUsd(econ.bid_per_lead_usd)],
@@ -739,8 +804,7 @@ function renderUnitEconomicsSection(campaign, inputAssumptions) {
     const line = t("assumptionsLine", {
       cpcMin: fmtUsd(inputAssumptions.cpc_usd.min),
       cpcMax: fmtUsd(inputAssumptions.cpc_usd.max),
-      cvrMin: fmtPct(inputAssumptions.landing_cvr.min),
-      cvrMax: fmtPct(inputAssumptions.landing_cvr.max),
+      cvr: formatCvrRange(inputAssumptions.landing_cvr),
     });
     section.appendChild(el("p", "sub-card-meta", line));
   }
@@ -1521,9 +1585,9 @@ function campaignToMarkdown(campaign, inputAssumptions) {
   lines.push(`- **Max Viable CPC:** ${fmtUsd(econ.max_cpc_usd)}`);
   if (inputAssumptions?.cpc_usd && inputAssumptions?.landing_cvr) {
     lines.push(
-      `- **Operator Assumptions:** CPC ${fmtUsd(inputAssumptions.cpc_usd.min)}–${fmtUsd(
+      `- **Example Inputs:** CPC ${fmtUsd(inputAssumptions.cpc_usd.min)}–${fmtUsd(
         inputAssumptions.cpc_usd.max
-      )}, CVR ${fmtPct(inputAssumptions.landing_cvr.min)}–${fmtPct(inputAssumptions.landing_cvr.max)}`
+      )}, CVR ${formatCvrRange(inputAssumptions.landing_cvr)}`
     );
   }
   lines.push(`- **Explanation:** ${econ.explanation || ""}`);
@@ -1814,22 +1878,16 @@ function readAndValidateLiveForm() {
   const bid = Number.parseFloat($("liveBid").value);
   const cpcMin = Number.parseFloat($("liveCpcMin").value);
   const cpcMax = Number.parseFloat($("liveCpcMax").value);
-  const cvrMinPct = Number.parseFloat($("liveCvrMin").value);
-  const cvrMaxPct = Number.parseFloat($("liveCvrMax").value);
+  const cvrPct = Number.parseFloat($("liveCvr").value);
   const accessCode = $("liveAccessCode").value;
 
   if (!/^\d{5}$/.test(fips)) return null;
   if (!Number.isFinite(bid) || bid <= 0) return null;
   if (!Number.isFinite(cpcMin) || !Number.isFinite(cpcMax) || cpcMin < 0 || cpcMin > cpcMax) return null;
-  if (
-    !Number.isFinite(cvrMinPct) ||
-    !Number.isFinite(cvrMaxPct) ||
-    cvrMinPct <= 0 ||
-    cvrMaxPct > 100 ||
-    cvrMinPct > cvrMaxPct
-  ) {
-    return null;
-  }
+  if (!Number.isFinite(cvrPct) || cvrPct <= 0 || cvrPct > 100) return null;
+
+  // The API takes a range; a single estimate is sent as both ends.
+  const cvr = Number((cvrPct / 100).toFixed(4));
 
   return {
     accessCode,
@@ -1838,10 +1896,7 @@ function readAndValidateLiveForm() {
       vertical: vertical === "roofing" ? "roofing" : "motivated_seller",
       bid_per_lead_usd: bid,
       cpc_usd: { min: cpcMin, max: cpcMax },
-      landing_cvr: {
-        min: Number((cvrMinPct / 100).toFixed(4)),
-        max: Number((cvrMaxPct / 100).toFixed(4)),
-      },
+      landing_cvr: { min: cvr, max: cvr },
     },
   };
 }

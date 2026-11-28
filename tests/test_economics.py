@@ -139,3 +139,24 @@ def test_calculate_unit_economics_cook_red_example() -> None:
     assert result.max_cpc_usd == 2.4
     assert result.verdict == "red"
     assert "does not close" in result.explanation
+
+
+@pytest.mark.parametrize(
+    ("cpc_min", "cpc_max", "cvr", "verdict", "max_cpc"),
+    [
+        (2.0, 4.0, 0.05, "green", 6.25),
+        (4.5, 9.0, 0.06, "yellow", 7.5),
+        (4.5, 9.0, 0.08, "green", 10.0),
+        (11.0, 15.0, 0.065, "red", 8.12),
+    ],
+)
+def test_calculate_unit_economics_with_single_cvr_estimate(
+    cpc_min: float, cpc_max: float, cvr: float, verdict: str, max_cpc: float
+) -> None:
+    result = calculate_unit_economics(
+        bid_per_lead_usd=125.0,
+        cpc_usd=NumericRange(min=cpc_min, max=cpc_max),
+        landing_cvr=NumericRange(min=cvr, max=cvr),
+    )
+    assert result.verdict == verdict
+    assert result.max_cpc_usd == max_cpc

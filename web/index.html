@@ -128,8 +128,8 @@
 
           <p id="comparisonSummary" class="summary-callout" hidden></p>
           <div class="assumptions-callout" role="note">
-            <span class="assumptions-badge" data-i18n="assumptionsBadge">Operator Inputs</span>
-            <p class="assumptions-text" data-i18n="assumptionsNote">CPC and landing-page CVR ranges in this pre-computed benchmark are illustrative operator inputs (Dallas $2–$4 CPC / 5–10% CVR; Pinellas $4.50–$9 CPC / 6–10% CVR; Cook $11–$15 CPC / 5–8% CVR), not live ad-platform market data.</p>
+            <span class="assumptions-badge" data-i18n="assumptionsBadge">Example Inputs</span>
+            <p class="assumptions-text" data-i18n="assumptionsNote">CPC and landing-page CVR ranges in this pre-computed benchmark are example inputs (Dallas $2–$4 CPC / 5–10% CVR; Pinellas $4.50–$9 CPC / 6–10% CVR; Cook $11–$15 CPC / 5–8% CVR), not live ad-platform market data.</p>
           </div>
         </article>
 
@@ -267,6 +267,8 @@
             </div>
           </div>
 
+          <p class="field-hint" data-i18n="fExamplesNote">Pre-filled CPC and CVR are Dallas examples; changing the FIPS does not update them.</p>
+
           <div class="form-grid">
             <div class="form-field">
               <label for="liveFips" class="field-label" data-i18n="fFips">County FIPS (5 digits)</label>
@@ -295,17 +297,14 @@
             <div class="form-field">
               <label for="liveCpcMax" class="field-label" data-i18n="fCpcMax">Max CPC ($ USD)</label>
               <input id="liveCpcMax" type="number" min="0" step="0.01" value="4.00" required class="field-input">
+              <span class="field-hint" data-i18n="fCpcRangeHint">Example values. In production, this range would be pulled from Google's Keyword Planner (top-of-page bid, low and high) for the county, not typed by the operator.</span>
             </div>
 
             <div class="form-field">
-              <label for="liveCvrMin" class="field-label" data-i18n="fCvrMin">Min Landing CVR (%)</label>
-              <input id="liveCvrMin" type="number" min="0.1" max="100" step="0.1" value="5.0" required class="field-input">
+              <label for="liveCvr" class="field-label" data-i18n="fCvr">Estimated Landing CVR (%)</label>
+              <input id="liveCvr" type="number" min="0.1" max="100" step="0.1" value="5.0" required class="field-input">
               <span class="field-hint" data-i18n="fCvrHint">Entered as % (e.g. 5.0 = 5.0% CVR)</span>
-            </div>
-
-            <div class="form-field">
-              <label for="liveCvrMax" class="field-label" data-i18n="fCvrMax">Max Landing CVR (%)</label>
-              <input id="liveCvrMax" type="number" min="0.1" max="100" step="0.1" value="10.0" required class="field-input">
+              <span class="field-hint" data-i18n="fCvrEstimateHint">Example estimate. In production, it would start from the operator's own landing page history, or from an industry benchmark flagged as an estimate.</span>
             </div>
 
             <div class="form-field">
