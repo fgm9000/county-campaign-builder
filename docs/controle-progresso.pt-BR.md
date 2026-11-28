@@ -126,13 +126,16 @@ Aprovada em 2026-11-28. Código de produção só depois da Fase 0.
 - Entregue no backend (`GET /v1/counties/{fips}/signals`). A tela é da Fase 4.
 
 ### Fase 3 — Redação e conferência
-- [ ] Texto curado de hipótese, ressalva, proibições e teste
-- [ ] Anúncios por ângulo, controle, título da landing page e perguntas
-- [ ] Regras de telhado e regra dos 90 dias
-- [ ] Remover SMS e e-mails
+- [x] Texto curado de hipótese, ressalva, proibições e teste
+- [x] Anúncios por ângulo, controle, título da landing page e perguntas
+- [x] Regras de telhado e regra dos 90 dias
+- [x] Duas rodadas com o modelo real nos três condados (2026-11-28), sem título de ângulo repetido entre condados
+- [ ] Rodada ao vivo sem afirmação proibida: a segunda deixou passar 2 frases, hoje recusadas pelas regras quando conferidas contra os textos salvos; não houve rodada depois disso
+- Entregue no backend (`POST /v1/counties/ads`). A remoção de SMS, e-mails e venda de imóvel passou para a Fase 4, junto com a tela que ainda usa esses campos.
 
 ### Fase 4 — Tela e documentação
 - [ ] Tela nova em EN e PT
+- [ ] Remover o fluxo antigo: SMS, e-mails, venda de imóvel e rotas de campanha
 - [ ] READMEs, PRD, arquitetura, ADR, playbook, planilha e constituição
 - [ ] Revisão da copy aprovada e publicação com código de acesso
 

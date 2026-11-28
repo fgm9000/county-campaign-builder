@@ -1,0 +1,92 @@
+{
+  "version": "2026-11-28",
+  "vertical": "roofing",
+  "caveats": [
+    {
+      "en": "A storm report is not roof damage.",
+      "pt": "Um relato de tempestade não é dano em um telhado."
+    },
+    {
+      "en": "Counts favor populous counties, even inside the same size group.",
+      "pt": "Contagens favorecem condados populosos, mesmo dentro do mesmo grupo de porte."
+    },
+    {
+      "en": "An old house does not mean an old roof.",
+      "pt": "Casa antiga não significa telhado antigo."
+    },
+    {
+      "en": "County data does not describe the person reading the ad.",
+      "pt": "Dado do condado não descreve a pessoa que lê o anúncio."
+    }
+  ],
+  "angles": {
+    "hail": {
+      "label": { "en": "Hail", "pt": "Granizo" },
+      "topic": "hail and roof replacement",
+      "hypothesis": {
+        "en": "Where hail days are unusual, copy that names hail may earn more clicks than generic roofing copy.",
+        "pt": "Onde os dias de granizo são fora do comum, um texto que nomeia o granizo pode ganhar mais cliques que um texto genérico de telhado."
+      },
+      "caveat": {
+        "en": "Hail size and roof condition vary street by street; the record is county-wide.",
+        "pt": "O tamanho do granizo e o estado do telhado variam de rua para rua; o registro vale para o condado inteiro."
+      },
+      "do_not_claim": [
+        { "en": "That the reader's roof has hail damage.", "pt": "Que o telhado de quem lê tem dano de granizo." },
+        { "en": "That insurance will pay for anything.", "pt": "Que o seguro vai pagar qualquer coisa." }
+      ]
+    },
+    "wind": {
+      "label": { "en": "Severe wind", "pt": "Vento severo" },
+      "topic": "severe thunderstorm wind, shingles and roof replacement",
+      "hypothesis": {
+        "en": "Where severe wind days are unusual, copy about wind and shingles may earn more clicks than generic roofing copy.",
+        "pt": "Onde os dias de vento severo são fora do comum, um texto sobre vento e telhas pode ganhar mais cliques que um texto genérico."
+      },
+      "caveat": {
+        "en": "A measured gust does not show which roofs were affected.",
+        "pt": "Uma rajada medida não mostra quais telhados foram afetados."
+      },
+      "do_not_claim": [
+        { "en": "That the reader lost shingles or has a leak.", "pt": "Que quem lê perdeu telhas ou tem goteira." },
+        { "en": "That a storm just happened, without a report in the last 90 days.", "pt": "Que houve tempestade agora há pouco, sem relato nos últimos 90 dias." }
+      ]
+    },
+    "tornado": {
+      "label": { "en": "Tornado", "pt": "Tornado" },
+      "topic": "tornado exposure, roof condition and replacement",
+      "hypothesis": {
+        "en": "Where tornado days are unusual, preparedness copy may earn more clicks than generic roofing copy.",
+        "pt": "Onde os dias de tornado são fora do comum, um texto de preparo pode ganhar mais cliques que um texto genérico."
+      },
+      "caveat": {
+        "en": "Tornado paths are narrow; most homes in the county were never in one.",
+        "pt": "A trilha de um tornado é estreita; a maioria das casas do condado nunca esteve em uma."
+      },
+      "do_not_claim": [
+        { "en": "That any roof resists a tornado.", "pt": "Que algum telhado resiste a um tornado." },
+        { "en": "Fear-based urgency about the reader's safety.", "pt": "Urgência baseada em medo sobre a segurança de quem lê." }
+      ]
+    },
+    "tropical": {
+      "label": { "en": "Tropical storms", "pt": "Tempestades tropicais" },
+      "topic": "tropical storms, hurricanes and roof replacement",
+      "hypothesis": {
+        "en": "Where tropical storm days are unusual, copy about storm season readiness may earn more clicks than generic roofing copy.",
+        "pt": "Onde os dias de tempestade tropical são fora do comum, um texto sobre preparo para a temporada pode ganhar mais cliques que um texto genérico."
+      },
+      "caveat": {
+        "en": "Zone records cover whole forecast zones, not single streets.",
+        "pt": "Registros por zona cobrem zonas inteiras de previsão, não ruas."
+      },
+      "do_not_claim": [
+        { "en": "That a roof is hurricane-proof.", "pt": "Que um telhado é à prova de furacão." },
+        { "en": "That a storm is coming.", "pt": "Que uma tempestade está chegando." }
+      ]
+    }
+  },
+  "test_plan": {
+    "en": "Run the angle against the control in the same ad group, with the same bids and landing page. Compare click-through rate first, then landing page conversion. Do not name a winner before each side has enough clicks.",
+    "pt": "Rodar o ângulo contra o controle no mesmo grupo de anúncios, com os mesmos lances e a mesma landing page. Comparar primeiro a taxa de cliques e depois a conversão da página. Não apontar vencedor antes de cada lado ter cliques suficientes."
+  }
+}

@@ -6,7 +6,7 @@
 [![CodeQL](https://github.com/fgm9000/county-campaign-builder/actions/workflows/codeql.yml/badge.svg)](https://github.com/fgm9000/county-campaign-builder/actions/workflows/codeql.yml)
 [![Pages](https://github.com/fgm9000/county-campaign-builder/actions/workflows/pages.yml/badge.svg)](https://fgm9000.github.io/county-campaign-builder/)
 [![Coverage](https://img.shields.io/badge/coverage-100.0%25-brightgreen)](quality-baseline.json)
-[![Tests](https://img.shields.io/badge/tests-223%20passing-brightgreen)](quality-baseline.json)
+[![Tests](https://img.shields.io/badge/tests-315%20passing-brightgreen)](quality-baseline.json)
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue)](LICENSE)
 
 **In a pay-per-lead real estate business, the product is a motivated-seller lead (a homeowner looking to sell), sold to real estate investors at a fixed bid — buying clicks in a county where cost per lead exceeds that bid loses money.** Before any spend, code compares counties side by side (benchmarked on Dallas, TX; Pinellas, FL; and Cook, IL — supporting any of the 3,222 U.S. counties): it computes each county's CPL range, max viable CPC, and a green, yellow, or red verdict against the bid, alongside U.S. Census ACS (2020–2024) and NOAA Storm Events (2020–2024) data on local housing and weather-driven financial pressures to guide media decisions. Only then does the pipeline generate each county's campaign: the LLM drafts copy focused on those real local pressures, and code checks every cited number and compliance rule. A person reviews flagged claims, offer terms, and assumptions before launch.
@@ -75,6 +75,7 @@ flowchart LR
 
 - **Structured LLM split:** `claude-haiku-4-5` interprets county records into triggers and drafts qualification questions, SMS, and follow-up emails; `claude-sonnet-4-5` drafts Google Ads RSA headlines/descriptions and landing page above-the-fold copy. Every call uses structured output DTOs.
 - **Pre-aggregated county table:** `scripts/build_county_table.py` (Polars) pre-computes **3,222 U.S. counties** (21 columns, `130,709` bytes) into `data/counties.parquet` from NOAA Storm Events (`2020–2024`), NWS zone-to-county mapping (`bp16ap26.dbx`), and U.S. Census ACS 5-year (`2020–2024`). Production never needs a Census API key or live NOAA downloads. Campaign generation reads only this table; `GET /v1/counties/{fips}/signals` adds, as a separate layer, the last 12 months of preliminary NWS Local Storm Reports from the Iowa Environmental Mesonet (no key, cached per state for the day).
+- **Per-angle copy (new route, not yet on the page):** `POST /v1/counties/ads` takes the advertiser's numbers for one county, refuses a county that does not close, and writes one ad set per storm standout plus a control, a landing page headline and qualification questions. Wording rules in code refuse damage assertions, coverage promises, frequency claims and, without a report in the last 90 days, any hint of a recent storm. The campaign routes described above still serve the current page and will be removed with the new screen.
 - **Configuration-driven verticals:** Phase 1 production focuses 100% on Motivated Seller (`motivated_seller`). The pipeline is configuration-driven via `config/verticals.json` — Phase 2 in the roadmap extends to Roofing & Home Services (`roofing`), with live claim evals and field testing pending.
 - **Explicit degradation:** If one county fails during fan-out, that county returns `status: "failed"` while sibling counties complete normally. There is no county ranking or recommendation: `POST /v1/counties/compare` puts up to three counties side by side using the advertiser's own numbers, without calling a model, and generation is refused for a county that does not close even in the best case.
 
@@ -122,7 +123,7 @@ For marketing and growth teams running county campaigns manually without code:
 | Engine reuse | Adapted FastAPI/SSE, settings, rate-limit, and quality ratchet core from `briefing-scout` | [007](docs/decisions/007-reuse-from-briefing-scout.md) |
 | Non-code deliverables | `playbook/README.md` (prompt-synced) + `playbook/auction-math.xlsx` (`openpyxl` formulas) | [008](docs/decisions/008-playbook-and-spreadsheet.md) |
 
-- **Quality baseline ([`quality-baseline.json`](quality-baseline.json)):** `223` unit/integration tests passing (`0` skipped), `100.0%` coverage, `0` Ruff issues, `0` mypy `--strict` errors, `0` suppressions.
+- **Quality baseline ([`quality-baseline.json`](quality-baseline.json)):** `315` unit/integration tests passing (`0` skipped), `100.0%` coverage, `0` Ruff issues, `0` mypy `--strict` errors, `0` suppressions.
 - **Further reading:** [PRD](docs/prd.md) · [Architecture](docs/architecture.md) · [Deployment Runbook](docs/deployment-runbook.md)
 
 ---
@@ -186,6 +187,9 @@ src/county_campaign_builder/
   api.py           FastAPI app, SSE stream, X-Access-Code guard, FIPS check, JSON logs
   signals.py       historical storm standouts against counties of similar size
   recent.py        recent NWS Local Storm Reports from IEM (cache, timeout, REMARK never read)
+  angles.py        curated weather angles, code-written facts and the 90-day rule
+  copy_graph.py    per-angle LangGraph workflow (with copy_prompt, copy_client, copy_review)
+  copy_checks.py   roofing wording rules and repeated headline detection
   limits.py        sliding per-IP rate limiter & global daily quota
   settings.py      typed pydantic-settings config (hide_input_in_errors=True)
 config/            vertical definitions (motivated_seller, roofing) & compliance rules
@@ -193,7 +197,7 @@ data/              pre-computed counties.parquet (3,222 counties), metadata & ra
 evals/             DeepEval deterministic suite & live G-Eval copy suite
 playbook/          non-code ChatGPT/Claude playbook (README.md) & Excel model (auction-math.xlsx)
 scripts/           ETL builder, example & playbook generators, quality ratchet, smoke test
-tests/             223 unit, integration, drift, and playbook sync tests
+tests/             315 unit, integration, drift, and playbook sync tests
 web/               bilingual static playground (index.html, app.js, styles.css, examples.json)
 docs/              PRD, ADRs (001–008), architecture, deployment runbook, spikes & progress log
 ```

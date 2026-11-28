@@ -112,5 +112,172 @@
         ]
       }
     ]
+  },
+  "roofing_copy": {
+    "source": "specs/004 FR-015 and FR-016, plus the Phase 0 copy test of 2026-11-28",
+    "assertions": [
+      {
+        "rule_id": "roof-damage-assertion",
+        "description": "Ask or invite; never state that the reader's roof is damaged, old or failing.",
+        "patterns": [
+          "\\byour (?:roof|shingles) (?:was|is|are|were|has|have|got|took|needs|requires)\\b(?! (?:ready|prepared|storm-ready))",
+          "(?<!\\bdo )\\byour shingles need\\b",
+          "\\byour (?:\\w+[- ])?(?:damaged|leaking|old|aging|worn(?:[- ]out)?|failing) (?:roof|shingles)\\b",
+          "\\byou(?:'ve| have)? (?:got )?(?:roof|shingles) damage\\b"
+        ]
+      }
+    ],
+    "promises": [
+      {
+        "rule_id": "roof-free-or-coverage-promise",
+        "description": "No free roof, insurance coverage, claim payment or deductible promises.",
+        "patterns": [
+          "\\bfree (?:new )?(?:roof|replacement|repairs?)\\b(?!\\s+(?:inspections?|estimates?|assessments?|quotes?|checks?))",
+          "\\bno[- ]cost (?:roof|replacement|repairs?)\\b",
+          "\\b(?:at )?no cost to you\\b",
+          "\\binsurance (?:will |may |can )?(?:cover|pay)s?\\b",
+          "\\b(?:waive[ds]?|waiving|no|zero|free)\\s+(?:\\w+\\s+)?deductibles?\\b",
+          "\\bdeductibles? (?:waived|covered|paid)\\b",
+          "\\bclaims? (?:approved|paid|guaranteed)\\b"
+        ]
+      }
+    ],
+    "ad_only": [
+      {
+        "rule_id": "roof-insurance-topic",
+        "description": "Ads and landing headlines never mention insurance, claims or deductibles.",
+        "patterns": [
+          "\\binsurance\\b",
+          "\\binsured claim\\b",
+          "\\bclaims?\\b",
+          "\\bdeductibles?\\b"
+        ]
+      },
+      {
+        "rule_id": "roof-frequency-claim",
+        "description": "The data does not support saying storms are frequent, common or unusual now.",
+        "patterns": [
+          "\\bfrequent(?:ly)?\\b",
+          "\\boften\\b",
+          "\\bcommon(?:ly)?\\b",
+          "\\bregular(?:ly)?\\b",
+          "\\bconstant(?:ly)?\\b",
+          "\\balways\\b",
+          "\\bprone\\b",
+          "\\bevery (?:year|season|month)\\b",
+          "\\bmore than (?:ever|usual)\\b",
+          "\\brecord[- ](?:breaking|high|number)\\b"
+        ]
+      },
+      {
+        "rule_id": "roof-resistance-promise",
+        "description": "Never promise that a roof resists or is proof against any weather.",
+        "patterns": [
+          "\\b(?:built|made|designed|engineered|rated) (?:for|to (?:withstand|resist|survive|handle|take))\\b(?:\\W+\\w+){0,2}?\\W+(?:storms?|hail|winds?|tornado(?:es)?|hurricanes?|weather)\\b",
+          "\\b(?:storm|hail|wind|tornado|hurricane|weather)[- ]?proof(?:ed|ing)?\\b",
+          "\\b(?:withstands?|resists?|survives?)\\b(?:\\W+\\w+){0,3}?\\W+(?:storms?|hail|winds?|tornado(?:es)?|hurricanes?|weather)\\b",
+          "\\b(?:storm|hail|wind|tornado|hurricane|weather|impact)[- ](?:tested|rated|proven)\\b"
+        ]
+      }
+    ],
+    "current_event": [
+      {
+        "rule_id": "roof-unsupported-current-storm",
+        "description": "No report of this kind in the last 90 days: do not suggest a storm just happened.",
+        "patterns": [
+          "\\brecent(?:ly)?\\b",
+          "\\blast (?:night|week|month)\\b",
+          "\\byesterday\\b",
+          "\\btoday'?s (?:storm|hail|winds?)\\b",
+          "\\bthis week'?s?\\b",
+          "\\bjust (?:hit|struck|happened|passed|came through)\\b",
+          "\\blatest (?:storm|hail|winds?|tornado)\\b",
+          "\\b(?:hail|storms?|winds?|tornado(?:es)?|hurricanes?)(?: (?:hail|storms?|winds?|tornado(?:es)?|hurricanes?))?\\s+(?:just\\s+)?(?:hits|struck|strikes|slams?|slammed|swept|tore|damaged)\\b",
+          "\\b(?:hail|storms?|winds?|tornado(?:es)?|hurricanes?)(?: (?:hail|storms?|winds?|tornado(?:es)?|hurricanes?))?\\s+(?:just\\s+)?hit\\s+(?!by\\b)\\w+",
+          "\\bafter (?:(?:the|this|that|a|an|severe|strong|heavy|high|damaging|major|big|local) ){0,3}(?:thunderstorm|hailstorm|storm|hail|wind|tornado(?:e)?|hurricane|weather)s?\\b(?!\\s+season)"
+        ]
+      }
+    ],
+    "review": [
+      {
+        "rule_id": "review-free-service",
+        "description": "Offers a free inspection or estimate that only the buyer of the lead can confirm.",
+        "patterns": [
+          "\\bfree\\b(?:\\W+\\w+){0,2}?\\W+(?:inspections?|estimates?|assessments?|quotes?|checks?)\\b"
+        ]
+      },
+      {
+        "rule_id": "review-unverifiable-claim",
+        "description": "Claims about quality, standing or terms that only the buyer of the lead can confirm.",
+        "patterns": [
+          "\\bexperts?\\b",
+          "\\btrusted\\b",
+          "\\bquality\\b",
+          "\\bprofessionals?\\b",
+          "\\b(?:licensed|certified|insured)\\b",
+          "\\b(?:best|top[- ]rated)\\b",
+          "\\bno[- ]obligation\\b",
+          "\\b(?:storm|hail|wind|impact|weather)[- ]resistant\\b"
+        ]
+      },
+      {
+        "rule_id": "review-season-timing",
+        "description": "Speaks of a season: check the timing on the day the ad runs; the data does not say when a season is.",
+        "patterns": [
+          "\\bseasons?\\b"
+        ]
+      }
+    ],
+    "angle_weather": {
+      "hail": {
+        "own": [
+          "\\bhail",
+          "\\bstorm"
+        ],
+        "other": [
+          "\\bwind(?:s|y)?\\b",
+          "\\btornado",
+          "\\bhurricane",
+          "\\btropical"
+        ]
+      },
+      "wind": {
+        "own": [
+          "\\bwind(?:s|y)?\\b",
+          "\\bgust",
+          "\\bshingles?\\b",
+          "\\bstorm"
+        ],
+        "other": [
+          "\\bhail",
+          "\\btornado",
+          "\\bhurricane",
+          "\\btropical"
+        ]
+      },
+      "tornado": {
+        "own": [
+          "\\btornado",
+          "\\btwister",
+          "\\bstorm"
+        ],
+        "other": [
+          "\\bhail",
+          "\\bhurricane",
+          "\\btropical"
+        ]
+      },
+      "tropical": {
+        "own": [
+          "\\bhurricane",
+          "\\btropical",
+          "\\bstorm"
+        ],
+        "other": [
+          "\\bhail",
+          "\\btornado"
+        ]
+      }
+    }
   }
 }

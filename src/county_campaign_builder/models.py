@@ -315,3 +315,59 @@ class CountySignals(Contract):
     owner_occupied: int | None
     standouts: list[Standout]
     recent: RecentActivity
+
+
+CopySource = Literal["simulated", "live"]
+
+
+class LocalizedText(Contract):
+    """Curated text shown in English or Portuguese."""
+
+    en: CleanText
+    pt: CleanText
+
+
+class AngleBrief(Contract):
+    """One weather angle: the fact written by code and the curated guidance around it."""
+
+    angle: StormEventKind
+    label: LocalizedText
+    standout: Standout
+    fact: CleanText
+    recent_note: CleanText
+    mentions_recent: bool
+    hypothesis: LocalizedText
+    caveat: LocalizedText
+    do_not_claim: list[LocalizedText]
+
+
+class AdSet(Contract):
+    """The ads of one angle, or of the control."""
+
+    headlines: list[AdHeadline] = Field(default_factory=list)
+    description: AdDescription | None = None
+
+
+class AnglePackage(Contract):
+    brief: AngleBrief
+    ads: AdSet
+
+
+class LandingHeadline(_AdTextAsset):
+    """Single landing page headline."""
+
+
+class CountyPackage(Contract):
+    """Everything written for one county: angles, control, intake and what a person must check."""
+
+    county_fips: CountyFips
+    county_name: CleanText
+    source: CopySource
+    signals: CountySignals
+    angles: list[AnglePackage]
+    control: AdSet
+    landing_headline: LandingHeadline | None = None
+    questions: list[QualificationQuestion] = Field(default_factory=list)
+    caveats: list[LocalizedText]
+    test_plan: LocalizedText
+    needs_human_review: list[HumanReviewItem] = Field(default_factory=list)

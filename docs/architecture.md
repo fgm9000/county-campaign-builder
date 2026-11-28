@@ -88,6 +88,9 @@ sequenceDiagram
 | `graph.py` | `run_county_pipeline`, LangGraph `Send` fan-out (`fan_out_counties`), `collect_counties_node`, `run_campaign`, and `run_multi_campaign` | all of the above |
 | `signals.py` | Pure standout rule: storm days above 90% of counties of similar size (households), at most three per county | `county_data`, `models` |
 | `recent.py` | `StormReportClient`: IEM Local Storm Reports of the last 12 months per state, 30 s timeout, per-day cache; the free-text `REMARK` column is never read | `county_data`, `models`, `httpx` |
+| `angles.py` | `config/angles.json` loader, fact sentences written by code, recent-storm permission (report of the same kind in the last 90 days) | `models` |
+| `copy_checks.py` | Pure roofing wording rules (`compliance.json` → `roofing_copy`), review-only claims, repeated headlines across counties | `domain`, `models` |
+| `copy_graph.py` (+ `copy_prompt.py`, `copy_client.py`, `copy_review.py`) | `POST /v1/counties/ads`: `Send` fan-out per angle plus control and intake, one rewrite of refused texts, review list | the modules above, `llm`, `langgraph` |
 | `limits.py` | `StrictRateLimiter` (60 s sliding window per IP + UTC daily quota) and `client_ip` (`X-Forwarded-For` last hop) | — |
 | `settings.py` | Typed `pydantic-settings` configuration with `hide_input_in_errors=True` and live-mode secret validation | `pydantic-settings` |
 | `api.py` | FastAPI app, `RequestGuard`, `/v1/campaigns`, `/v1/campaigns/stream` (SSE), `/health`, CORS, and PII-free JSON logging | all of the above |

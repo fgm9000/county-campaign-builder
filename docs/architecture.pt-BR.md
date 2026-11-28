@@ -88,6 +88,9 @@ sequenceDiagram
 | `graph.py` | `run_county_pipeline`, fan-out LangGraph com `Send` (`fan_out_counties`), `collect_counties_node`, `run_campaign` e `run_multi_campaign` | todos acima |
 | `signals.py` | Regra pura de destaque: dias de tempestade acima de 90% dos condados de porte parecido (domicílios), no máximo três por condado | `county_data`, `models` |
 | `recent.py` | `StormReportClient`: Local Storm Reports do IEM nos últimos 12 meses por estado, tempo limite de 30 s e cache do dia; a coluna de texto livre `REMARK` nunca é lida | `county_data`, `models`, `httpx` |
+| `angles.py` | Leitura de `config/angles.json`, frases de fato escritas pelo código, permissão de falar em tempestade recente (relato do mesmo tipo nos últimos 90 dias) | `models` |
+| `copy_checks.py` | Regras puras de texto para telhado (`compliance.json` → `roofing_copy`), alegações só para revisão, títulos repetidos entre condados | `domain`, `models` |
+| `copy_graph.py` (+ `copy_prompt.py`, `copy_client.py`, `copy_review.py`) | `POST /v1/counties/ads`: fan-out com `Send` por ângulo, mais controle e formulário, uma reescrita dos textos recusados, lista de revisão | módulos acima, `llm`, `langgraph` |
 | `limits.py` | `StrictRateLimiter` (janela deslizante de 60 s por IP + cota diária UTC) e `client_ip` (último salto de `X-Forwarded-For`) | — |
 | `settings.py` | Configuração tipada com `pydantic-settings`, `hide_input_in_errors=True` e validação de segredos em modo ao vivo | `pydantic-settings` |
 | `api.py` | App FastAPI, `RequestGuard`, `/v1/campaigns`, `/v1/campaigns/stream` (SSE), `/health`, CORS e logs JSON sem PII | todos acima |

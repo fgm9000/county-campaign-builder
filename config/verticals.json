@@ -58,7 +58,7 @@
         {
           "topic": "homeowner",
           "why": "Only the owner can approve a replacement.",
-          "keywords": ["\\bown\\b", "\\bowner\\b", "\\brent\\b"]
+          "keywords": ["\\bown\\b", "\\bowner\\b", "\\bhomeowners?\\b", "\\brent\\b"]
         },
         {
           "topic": "roof_age",

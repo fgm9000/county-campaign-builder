@@ -15,6 +15,11 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 
+from county_campaign_builder.copy_graph import (
+    CopyDependencies,
+    create_copy_dependencies,
+    write_county_copy,
+)
 from county_campaign_builder.county_data import CountyRecord
 from county_campaign_builder.economics import calculate_unit_economics, evaluate_county_account
 from county_campaign_builder.graph import (
@@ -29,7 +34,9 @@ from county_campaign_builder.models import (
     AccountRequest,
     CampaignComparison,
     CampaignInput,
+    CountyAccount,
     CountyCampaign,
+    CountyPackage,
     CountySignals,
     MultiCountyInput,
 )
@@ -98,6 +105,14 @@ def log_event(
     logger.info(json.dumps(payload))
 
 
+def _does_not_close(needed_cvr: float, covered_cpc: float) -> str:
+    return (
+        "county_does_not_close: with these numbers the landing page would need at "
+        f"least {needed_cvr:.1%} conversion; the best case covers clicks up to "
+        f"${covered_cpc:.2f}."
+    )
+
+
 class RequestGuard:
     """Protections for campaign routes: live access code, per-IP rate limit, and FIPS check."""
 
@@ -147,11 +162,17 @@ class RequestGuard:
         needed = body.cpc_usd.min / body.bid_per_lead_usd
         raise HTTPException(
             status_code=HTTP_UNPROCESSABLE,
-            detail=(
-                "county_does_not_close: with these numbers the landing page would need at "
-                f"least {needed:.1%} conversion; the best case covers clicks up to "
-                f"${body.bid_per_lead_usd * body.landing_cvr.max:.2f}."
-            ),
+            detail=_does_not_close(needed, body.bid_per_lead_usd * body.landing_cvr.max),
+        )
+
+    def check_account(self, account: CountyAccount) -> None:
+        """Refuse generation for a county that does not close even in the best case."""
+        if not account.blocked:
+            return
+        log_event("county_refused", HTTP_UNPROCESSABLE, self.mode)
+        raise HTTPException(
+            status_code=HTTP_UNPROCESSABLE,
+            detail=_does_not_close(account.break_even_cvr.min, account.best_max_cpc_usd),
         )
 
     def check_fips(
@@ -256,6 +277,18 @@ def _stream_frames(
     yield _frame("done", result.model_dump_json())
 
 
+def _county_signals(
+    county: CountyRecord, deps: CampaignDependencies, storm_reports: StormReportClient
+) -> CountySignals:
+    return CountySignals(
+        county_fips=county.fips,
+        county_name=county.county_name,
+        owner_occupied=county.owner_occupied,
+        standouts=standouts(county, deps.county_table),
+        recent=storm_reports.activity(county),
+    )
+
+
 def _register_account_routes(
     app: FastAPI,
     deps: CampaignDependencies,
@@ -268,14 +301,7 @@ def _register_account_routes(
         _: Annotated[None, Depends(guard.authorize_comparison)],
     ) -> CountySignals:
         guard.check_counties([county_fips], deps.county_table)
-        county = deps.county_table[county_fips]
-        return CountySignals(
-            county_fips=county.fips,
-            county_name=county.county_name,
-            owner_occupied=county.owner_occupied,
-            standouts=standouts(county, deps.county_table),
-            recent=storm_reports.activity(county),
-        )
+        return _county_signals(deps.county_table[county_fips], deps, storm_reports)
 
     @app.post("/v1/counties/compare")
     def compare_accounts(
@@ -291,6 +317,37 @@ def _register_account_routes(
                 for cost in body.counties
             ],
         )
+
+
+def _register_copy_route(
+    app: FastAPI,
+    deps: CampaignDependencies,
+    copy_deps: CopyDependencies,
+    guard: RequestGuard,
+    storm_reports: StormReportClient,
+) -> None:
+    @app.post("/v1/counties/ads", response_model=None)
+    def write_ads(
+        body: AccountRequest,
+        _: Annotated[None, Depends(guard.authorize)],
+    ) -> CountyPackage | JSONResponse:
+        if len(body.counties) != 1:
+            raise HTTPException(
+                status_code=HTTP_UNPROCESSABLE, detail="send exactly one county per request"
+            )
+        cost = body.counties[0]
+        guard.check_counties([cost.county_fips], deps.county_table)
+        county = deps.county_table[cost.county_fips]
+        guard.check_account(evaluate_county_account(body, cost, county))
+        signals = _county_signals(county, deps, storm_reports)
+        started = time.monotonic()
+        try:
+            package = write_county_copy(signals, copy_deps)
+        except Exception:
+            log_event("copy_failed", HTTP_BAD_GATEWAY, guard.mode, started)
+            return JSONResponse({"detail": STREAM_ERROR_MESSAGE}, status_code=HTTP_BAD_GATEWAY)
+        log_event("copy_ok", 200, guard.mode, started)
+        return package
 
 
 def _register_basic_routes(app: FastAPI) -> None:
@@ -351,6 +408,7 @@ def create_app(
     failure_limiter: StrictRateLimiter | None = None,
     compare_limiter: StrictRateLimiter | None = None,
     storm_reports: StormReportClient | None = None,
+    copy_deps: CopyDependencies | None = None,
 ) -> FastAPI:
     """Application factory; configures CORS, access control, rate limits, and campaign routes."""
     resolved_settings = settings if settings is not None else Settings()
@@ -377,7 +435,10 @@ def create_app(
         expose_headers=["Retry-After"],
     )
     _register_basic_routes(app)
-    _register_account_routes(app, resolved_deps, guard, storm_reports or StormReportClient())
+    reports = storm_reports or StormReportClient()
+    _register_account_routes(app, resolved_deps, guard, reports)
+    writer = copy_deps or create_copy_dependencies(resolved_settings)
+    _register_copy_route(app, resolved_deps, writer, guard, reports)
     _register_campaign_routes(app, resolved_deps, guard)
     return app
 

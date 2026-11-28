@@ -118,6 +118,33 @@ class HumanReviewPatternsConfig(Contract):
     rules: list[HumanReviewRule]
 
 
+class CopyRule(Contract):
+    """Wording rule for roofing copy: any matching pattern breaks it."""
+
+    rule_id: str
+    description: str
+    patterns: list[str]
+
+
+class WeatherWords(Contract):
+    """Words an angle may use for its weather, and those that belong to other angles."""
+
+    own: list[str]
+    other: list[str]
+
+
+class RoofingCopyConfig(Contract):
+    """Roofing copy rules, grouped by the texts they apply to."""
+
+    source: str
+    assertions: list[CopyRule]
+    promises: list[CopyRule]
+    ad_only: list[CopyRule]
+    current_event: list[CopyRule]
+    review: list[CopyRule]
+    angle_weather: dict[str, WeatherWords]
+
+
 class ComplianceConfig(Contract):
     """Validated compliance configuration loaded from ``config/compliance.json``."""
 
@@ -127,6 +154,7 @@ class ComplianceConfig(Contract):
     fair_housing: FairHousingConfig
     tcpa_sms: TcpaConfig
     human_review_patterns: HumanReviewPatternsConfig
+    roofing_copy: RoofingCopyConfig
 
 
 class QuestionTopic(Contract):
