@@ -62,9 +62,23 @@ def test_years_label() -> None:
 
 
 def test_storm_events_read_latin1_and_keep_only_used_columns() -> None:
-    frame = read_storm_events((FIXTURES / "storm_events_sample.csv").read_bytes())
-    assert "BEGIN_DATE_TIME" not in frame.columns
+    raw = (FIXTURES / "storm_events_sample.csv").read_bytes()
+    header, *rows = raw.splitlines()
+    wider = [header + b",EVENT_NARRATIVE", *(row + b",free text" for row in rows)]
+    frame = read_storm_events(b"\n".join(wider))
+    assert "EVENT_NARRATIVE" not in frame.columns
     assert "COOK ÉTÉ" in frame["CZ_NAME"].to_list()
+
+
+def test_two_records_on_the_same_day_count_as_one_day(zone_map: pl.DataFrame) -> None:
+    header = "EVENT_ID,STATE_FIPS,YEAR,CZ_TYPE,CZ_FIPS,CZ_NAME,EVENT_TYPE,MAGNITUDE,BEGIN_DATE_TIME"
+    moments = ("05-APR-24 15:00:00", "05-APR-24 19:30:00", "06-APR-24 01:00:00")
+    rows = [f"{n},48,2024,C,113,DALLAS,Hail,1.5,{moment}" for n, moment in enumerate(moments)]
+    frame = read_storm_events("\n".join([header, *rows]).encode("latin-1"))
+
+    counted = _row(parse_storm_events(frame, zone_map, STORM_YEARS), DALLAS)
+
+    assert (counted["hail_reports_1in"], counted["hail_days_1in"]) == (3, 2)
 
 
 def test_hail_counts_from_one_inch_inside_the_window_and_only_for_counties(

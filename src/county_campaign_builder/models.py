@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unicodedata
+from datetime import date, datetime
 from typing import Annotated, Literal, Self
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
@@ -32,6 +33,8 @@ class Contract(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 
+StormEventKind = Literal["hail", "wind", "tornado", "tropical"]
+RecentEventKind = Literal["hail", "wind", "wind_damage", "tornado", "tropical"]
 MAX_ACCOUNT_COUNTIES = 3
 # Example variation around the advertiser's average conversion rate.
 DEFAULT_CONVERSION_MARGIN = 0.2
@@ -269,3 +272,46 @@ class AccountComparison(Contract):
     acceptance_rate: float
     acceptance_assumed: bool
     counties: list[CountyAccount]
+
+
+class Standout(Contract):
+    """A storm kind on which the county is above 90% of counties of similar size."""
+
+    event: StormEventKind
+    days: int
+    share_below: float
+    peer_group: CleanText
+    peer_counties: int
+    period: CleanText
+    source: CleanText
+
+
+class RecentEvent(Contract):
+    """Days with one kind of preliminary storm report in the last 12 months."""
+
+    event: RecentEventKind
+    days: int
+    last_date: date
+    days_in_last_90: int
+
+
+class RecentActivity(Contract):
+    """The recent layer for one county; ``available`` is false when the service failed."""
+
+    available: bool
+    source: CleanText
+    window_start: date
+    window_end: date
+    queried_at: datetime | None = None
+    events: list[RecentEvent] = Field(default_factory=list)
+    discarded_reports: int = 0
+
+
+class CountySignals(Contract):
+    """Historical standouts and recent activity, kept as two separate layers."""
+
+    county_fips: CountyFips
+    county_name: CleanText
+    owner_occupied: int | None
+    standouts: list[Standout]
+    recent: RecentActivity

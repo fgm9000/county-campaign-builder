@@ -30,9 +30,12 @@ from county_campaign_builder.models import (
     CampaignComparison,
     CampaignInput,
     CountyCampaign,
+    CountySignals,
     MultiCountyInput,
 )
+from county_campaign_builder.recent import StormReportClient
 from county_campaign_builder.settings import Settings
+from county_campaign_builder.signals import standouts
 
 LOGGER_NAME = "county_campaign_builder"
 ACCESS_CODE_HEADER = "X-Access-Code"
@@ -257,7 +260,23 @@ def _register_account_routes(
     app: FastAPI,
     deps: CampaignDependencies,
     guard: RequestGuard,
+    storm_reports: StormReportClient,
 ) -> None:
+    @app.get("/v1/counties/{county_fips}/signals")
+    def county_signals(
+        county_fips: str,
+        _: Annotated[None, Depends(guard.authorize_comparison)],
+    ) -> CountySignals:
+        guard.check_counties([county_fips], deps.county_table)
+        county = deps.county_table[county_fips]
+        return CountySignals(
+            county_fips=county.fips,
+            county_name=county.county_name,
+            owner_occupied=county.owner_occupied,
+            standouts=standouts(county, deps.county_table),
+            recent=storm_reports.activity(county),
+        )
+
     @app.post("/v1/counties/compare")
     def compare_accounts(
         body: AccountRequest,
@@ -331,6 +350,7 @@ def create_app(
     rate_limiter: StrictRateLimiter | None = None,
     failure_limiter: StrictRateLimiter | None = None,
     compare_limiter: StrictRateLimiter | None = None,
+    storm_reports: StormReportClient | None = None,
 ) -> FastAPI:
     """Application factory; configures CORS, access control, rate limits, and campaign routes."""
     resolved_settings = settings if settings is not None else Settings()
@@ -357,7 +377,7 @@ def create_app(
         expose_headers=["Retry-After"],
     )
     _register_basic_routes(app)
-    _register_account_routes(app, resolved_deps, guard)
+    _register_account_routes(app, resolved_deps, guard, storm_reports or StormReportClient())
     _register_campaign_routes(app, resolved_deps, guard)
     return app
 

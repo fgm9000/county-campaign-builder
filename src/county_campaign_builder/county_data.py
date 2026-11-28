@@ -37,8 +37,17 @@ STORM_COLUMNS = (
     "CZ_NAME",
     "EVENT_TYPE",
     "MAGNITUDE",
+    "BEGIN_DATE_TIME",
 )
 COUNT_COLUMNS = ("hail_reports_1in", "severe_wind_reports", "tornado_events", "tropical_events")
+# Distinct calendar days with at least one qualifying record, per kind.
+KIND_TO_DAY_COLUMN = {
+    "hail": "hail_days_1in",
+    "wind": "severe_wind_days",
+    "tornado": "tornado_days",
+    "tropical": "tropical_days",
+}
+DAY_COLUMNS = tuple(KIND_TO_DAY_COLUMN.values())
 KIND_TO_COLUMN = {
     "hail": "hail_reports_1in",
     "wind": "severe_wind_reports",
@@ -86,6 +95,10 @@ class CountyRecord(BaseModel):
     severe_wind_reports: int
     tornado_events: int
     tropical_events: int
+    hail_days_1in: int
+    severe_wind_days: int
+    tornado_days: int
+    tropical_days: int
     years_covered: str
     median_year_built: int | None
     households: int | None
@@ -159,30 +172,34 @@ def _classified_events(frame: pl.DataFrame, years: range) -> pl.DataFrame:
             pl.col("STATE_FIPS").str.strip_chars().str.zfill(STATE_FIPS_WIDTH),
             pl.col("CZ_FIPS").str.strip_chars().str.zfill(COUNTY_FIPS_WIDTH),
         )
-        .with_columns(_kind_expression().alias("kind"))
+        .with_columns(
+            _kind_expression().alias("kind"),
+            # "05-APR-24 15:00:00" -> "05-APR-24": the local calendar day of the record.
+            pl.col("BEGIN_DATE_TIME").str.strip_chars().str.split(" ").list.first().alias("day"),
+        )
         .filter(pl.col("YEAR").is_in(list(years)), pl.col("kind").is_not_null())
     )
 
 
 def _events_by_county(events: pl.DataFrame, zone_map: pl.DataFrame) -> pl.DataFrame:
-    """Return `EVENT_ID`, `fips`, `kind` rows: county rows as-is, tropical zone rows fanned out.
+    """Return `EVENT_ID`, `fips`, `kind`, `day` rows; tropical zone rows are fanned out.
 
     A zone can cover several counties; the event then counts for each covered county.
     Hail, wind and tornado rows are counted only when reported for a county (`CZ_TYPE == "C"`).
     """
     direct = events.filter(pl.col("CZ_TYPE") == COUNTY_ROW_TYPE).select(
-        "EVENT_ID", (pl.col("STATE_FIPS") + pl.col("CZ_FIPS")).alias("fips"), "kind"
+        "EVENT_ID", (pl.col("STATE_FIPS") + pl.col("CZ_FIPS")).alias("fips"), "kind", "day"
     )
     by_zone = (
         events.filter(pl.col("CZ_TYPE") == ZONE_ROW_TYPE, pl.col("kind") == "tropical")
         .join(zone_map, left_on=["STATE_FIPS", "CZ_FIPS"], right_on=["state_fips", "zone"])
-        .select("EVENT_ID", pl.col("county_fips").alias("fips"), "kind")
+        .select("EVENT_ID", pl.col("county_fips").alias("fips"), "kind", "day")
     )
     return pl.concat([direct, by_zone])
 
 
 def parse_storm_events(frame: pl.DataFrame, zone_map: pl.DataFrame, years: range) -> pl.DataFrame:
-    """Count the four event kinds per county FIPS inside the year window.
+    """Count the four event kinds per county FIPS, in records and in days, inside the window.
 
     Rows are deduplicated by (`EVENT_ID`, county, kind). The counts are report/event records, not
     distinct storms. Counties without any qualifying record are absent here; `build_county_table`
@@ -195,9 +212,13 @@ def parse_storm_events(frame: pl.DataFrame, zone_map: pl.DataFrame, years: range
         (pl.col("kind") == kind).sum().cast(pl.Int64).alias(column)
         for kind, column in KIND_TO_COLUMN.items()
     ]
+    days = [
+        pl.col("day").filter(pl.col("kind") == kind).n_unique().cast(pl.Int64).alias(column)
+        for kind, column in KIND_TO_DAY_COLUMN.items()
+    ]
     return (
         rows.group_by("fips")
-        .agg(counts)
+        .agg(counts + days)
         .with_columns(pl.lit(years_label(years)).alias("years_covered"))
         .sort("fips")
     )
@@ -260,10 +281,10 @@ def build_county_table(
     return (
         census.join(storms, on="fips", how="left")
         .with_columns(
-            *[pl.col(column).fill_null(0) for column in COUNT_COLUMNS],
+            *[pl.col(column).fill_null(0) for column in (*COUNT_COLUMNS, *DAY_COLUMNS)],
             pl.col("years_covered").fill_null(years_label(years)),
         )
-        .select("fips", "county_name", *COUNT_COLUMNS, "years_covered", *census_only)
+        .select("fips", "county_name", *COUNT_COLUMNS, *DAY_COLUMNS, "years_covered", *census_only)
     )
 
 

@@ -120,9 +120,10 @@ Aprovada em 2026-11-28. Código de produção só depois da Fase 0.
 - Entregue no backend. A tela nova que usa essas entradas é da Fase 4.
 
 ### Fase 2 — Sinais
-- [ ] Histórico em dias com ocorrência
-- [ ] Destaques acima de 90% no grupo de mesmo porte
-- [ ] Camada recente do IEM com cache, tempo limite e falha tratada
+- [x] Histórico em dias com ocorrência
+- [x] Destaques acima de 90% no grupo de mesmo porte
+- [x] Camada recente do IEM com cache, tempo limite e falha tratada
+- Entregue no backend (`GET /v1/counties/{fips}/signals`). A tela é da Fase 4.
 
 ### Fase 3 — Redação e conferência
 - [ ] Texto curado de hipótese, ressalva, proibições e teste
@@ -146,7 +147,7 @@ Aprovada em 2026-11-28. Código de produção só depois da Fase 0.
 |---------|------|--------|------|-------|
 | Custo por condado ao vivo | ≤ US$ 0,30 | ~US$ 0,08 | 2026-11-20 | Claude 3.5 Haiku + Sonnet no Cloud Run |
 | Tempo por condado ao vivo | ≤ 90 s | 17,05 s | 2026-11-20 | Cloud Run logging latency_ms: 17051 |
-| Tamanho da tabela de condados | ≤ 5 MB | 122.909 bytes (3.222 condados, 17 colunas) | 2026-11-20 | `data/counties.parquet` |
+| Tamanho da tabela de condados | ≤ 5 MB | 130.709 bytes (3.222 condados, 21 colunas) | 2026-11-28 | `data/counties.parquet` |
 | Ativos reprovados no fim (live) | ≤ 10% | 0% | 2026-11-20 | Smoke test live Dallas (48113) |
 | Nota G-Eval do copy | ≥ 0,7 | 1,00 | 2026-11-20 | `evals/test_copy_live.py` (suíte determinística) |
 

@@ -27,7 +27,16 @@ DEFAULT_VERTICALS_CONFIG_PATH = DEFAULT_PROJECT_ROOT / "config" / "verticals.jso
 NUMERIC_ABS_TOLERANCE = 0.01
 PLACEHOLDER = re.compile(r"\[[^\[\]\n]{1,60}\]")
 STORM_FIELDS = frozenset(
-    {"hail_reports_1in", "severe_wind_reports", "tornado_events", "tropical_events"}
+    {
+        "hail_reports_1in",
+        "severe_wind_reports",
+        "tornado_events",
+        "tropical_events",
+        "hail_days_1in",
+        "severe_wind_days",
+        "tornado_days",
+        "tropical_days",
+    }
 )
 # Plain-language meaning of each numeric column in the county table.
 FIELD_LABELS = {
@@ -35,6 +44,10 @@ FIELD_LABELS = {
     "severe_wind_reports": "Severe wind reports (50+ kt)",
     "tornado_events": "Tornado events",
     "tropical_events": "Tropical storm or hurricane events",
+    "hail_days_1in": "Days with hail of 1 inch or larger",
+    "severe_wind_days": "Days with severe wind (50+ kt)",
+    "tornado_days": "Days with a tornado",
+    "tropical_days": "Days with a tropical storm or hurricane",
     "median_year_built": "Median year homes were built",
     "households": "Households",
     "owner_occupied": "Owner-occupied households",

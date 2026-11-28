@@ -4,10 +4,12 @@ Network and disk only; the logic lives in county_campaign_builder.county_data.
 Needs CENSUS_API_KEY in the environment. The key is never written to disk or printed.
 """
 
+import argparse
 import gzip
 import json
 import os
 import sys
+from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 from typing import Any, Literal
@@ -16,6 +18,7 @@ import httpx
 import polars as pl
 
 from county_campaign_builder.county_data import (
+    CENSUS_COLUMNS,
     CENSUS_VARIABLES,
     HAIL_MIN_INCHES,
     STORM_YEARS,
@@ -58,6 +61,10 @@ COLUMN_DEFINITIONS = {
         "NOAA Hurricane (Typhoon), Tropical Storm and Tropical Depression records; zone records "
         "count for every county the NWS zone covers"
     ),
+    "hail_days_1in": "Distinct days with a Hail record of 1.0 inch or larger, county rows",
+    "severe_wind_days": "Distinct days with a Thunderstorm Wind record of 50 knots or more",
+    "tornado_days": "Distinct days with a Tornado record, county rows only",
+    "tropical_days": "Distinct days with a tropical record; zone records count per county",
     "years_covered": "Storm window, first-last calendar year",
     "median_year_built": "ACS B25035_001E, median year structure built",
     "households": "ACS B25003_001E, occupied housing units",
@@ -138,7 +145,8 @@ def build_meta(table: pl.DataFrame) -> dict[str, Any]:
             "hail_min_inches": HAIL_MIN_INCHES,
             "wind_min_knots": WIND_MIN_KNOTS,
             "tropical_event_types": list(TROPICAL_EVENT_TYPES),
-            "counting_unit": "event records deduplicated by EVENT_ID, not distinct storms",
+            "counting_unit": "*_reports and *_events: records deduplicated by EVENT_ID",
+            "day_unit": "*_days: distinct local calendar days, from BEGIN_DATE_TIME",
             "zone_events": "a zone event counts once for each county the zone covers",
             "census_negative_values": "Census sentinels (negative) stored as null",
             "counties_without_events": "0",
@@ -147,12 +155,26 @@ def build_meta(table: pl.DataFrame) -> dict[str, Any]:
     }
 
 
-def main() -> int:
+def load_census(reuse: bool) -> pl.DataFrame:
+    """Census columns from the API, or from the current table (same vintage, no key needed)."""
+    if reuse:
+        return pl.read_parquet(OUTPUT_PARQUET).select(CENSUS_COLUMNS)
+    return parse_census(fetch_census_rows())
+
+
+def main(argv: Sequence[str] | None = None) -> int:
     """Build and write the county table."""
+    parser = argparse.ArgumentParser(description="Build the county table.")
+    parser.add_argument(
+        "--reuse-census",
+        action="store_true",
+        help="keep the Census columns of the current table and recompute only storm columns",
+    )
+    options = parser.parse_args(argv)
     zone_path = download_if_missing(ZONE_MAP_URL, RAW_DIR / ZONE_MAP_NAME)
     zone_map = parse_zone_map(zone_path.read_text(encoding="utf-8"))
     storms = parse_storm_events(load_storm_frame(), zone_map, STORM_YEARS)
-    census = parse_census(fetch_census_rows())
+    census = load_census(options.reuse_census)
     table = build_county_table(storms, census)
     OUTPUT_PARQUET.parent.mkdir(parents=True, exist_ok=True)
     table.write_parquet(OUTPUT_PARQUET, compression=PARQUET_COMPRESSION)

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-20",
+  "generated_at": "2026-11-28",
   "county_count": 3222,
   "storm_years": "2020-2024",
   "sources": {
@@ -17,7 +17,8 @@
       "Tropical Storm",
       "Tropical Depression"
     ],
-    "counting_unit": "event records deduplicated by EVENT_ID, not distinct storms",
+    "counting_unit": "*_reports and *_events: records deduplicated by EVENT_ID",
+    "day_unit": "*_days: distinct local calendar days, from BEGIN_DATE_TIME",
     "zone_events": "a zone event counts once for each county the zone covers",
     "census_negative_values": "Census sentinels (negative) stored as null",
     "counties_without_events": "0"
@@ -29,6 +30,10 @@
     "severe_wind_reports": "NOAA Thunderstorm Wind records with MAGNITUDE >= 50 knots, county rows",
     "tornado_events": "NOAA Tornado event records, county rows only",
     "tropical_events": "NOAA Hurricane (Typhoon), Tropical Storm and Tropical Depression records; zone records count for every county the NWS zone covers",
+    "hail_days_1in": "Distinct days with a Hail record of 1.0 inch or larger, county rows",
+    "severe_wind_days": "Distinct days with a Thunderstorm Wind record of 50 knots or more",
+    "tornado_days": "Distinct days with a Tornado record, county rows only",
+    "tropical_days": "Distinct days with a tropical record; zone records count per county",
     "years_covered": "Storm window, first-last calendar year",
     "median_year_built": "ACS B25035_001E, median year structure built",
     "households": "ACS B25003_001E, occupied housing units",

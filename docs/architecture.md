@@ -86,6 +86,8 @@ sequenceDiagram
 | `prompt.py` | Deterministic prompt builders for triggers, qualification, ads/LP, follow-up, targeted regeneration, and comparison (shared verbatim with `playbook/README.md`) | `county_data`, `domain`, `models` |
 | `llm.py` | `ModelClient` (`Protocol`), structured output DTOs, `AnthropicModelClient` (`claude-haiku-4-5` & `claude-sonnet-4-5`), and deterministic `FakeModelClient` (including the Dallas hail trap) | `county_data`, `domain`, `models`, `prompt`, `anthropic` SDK |
 | `graph.py` | `run_county_pipeline`, LangGraph `Send` fan-out (`fan_out_counties`), `collect_counties_node`, `run_campaign`, and `run_multi_campaign` | all of the above |
+| `signals.py` | Pure standout rule: storm days above 90% of counties of similar size (households), at most three per county | `county_data`, `models` |
+| `recent.py` | `StormReportClient`: IEM Local Storm Reports of the last 12 months per state, 30 s timeout, per-day cache; the free-text `REMARK` column is never read | `county_data`, `models`, `httpx` |
 | `limits.py` | `StrictRateLimiter` (60 s sliding window per IP + UTC daily quota) and `client_ip` (`X-Forwarded-For` last hop) | — |
 | `settings.py` | Typed `pydantic-settings` configuration with `hide_input_in_errors=True` and live-mode secret validation | `pydantic-settings` |
 | `api.py` | FastAPI app, `RequestGuard`, `/v1/campaigns`, `/v1/campaigns/stream` (SSE), `/health`, CORS, and PII-free JSON logging | all of the above |
@@ -114,7 +116,7 @@ Multi-county runs (`MultiCountyInput`, up to `MAX_COUNTIES_PER_COMPARISON = 10` 
 
 ## 4. Ground Truth Data Architecture (ADR 006)
 
-Rather than querying live public APIs at runtime, county ground truth is pre-computed offline into a single read-only dataset:
+County ground truth used by campaign generation is pre-computed offline into a single read-only dataset:
 
 - **Polars ETL (`scripts/build_county_table.py` + `county_data.py`):**
   1. **NOAA Storm Events (`2020–2024`, release `c20261118`):** Reads annual `StormEvents_details-ftp_v1.0_d<YEAR>_c20261118.csv.gz` files (`latin-1` CSV) and filters four hazard types:
@@ -122,10 +124,11 @@ Rather than querying live public APIs at runtime, county ground truth is pre-com
      - `Thunderstorm Wind` with `MAGNITUDE >= 50.0` knots (county rows `CZ_TYPE == "C"`).
      - `Tornado` events (county rows `CZ_TYPE == "C"`).
      - Tropical events (`Hurricane (Typhoon)`, `Tropical Storm`, `Tropical Depression`): zone rows (`CZ_TYPE == "Z"`) are fanned out across all counties covered by each NWS forecast zone via the NWS zone-county crosswalk (`bp16ap26.dbx`), and county rows are kept directly.
-     - Records are deduplicated by `(EVENT_ID, fips, kind)` and aggregated per 5-digit county FIPS.
+     - Records are deduplicated by `(EVENT_ID, fips, kind)` and aggregated per 5-digit county FIPS, both as record counts and as distinct local calendar days (`hail_days_1in`, `severe_wind_days`, `tornado_days`, `tropical_days`).
   2. **U.S. Census ACS 5-year (`2020–2024`):** Queries `/data/2024/acs/acs5` for county-level housing variables: median year built (`B25035_001E`), households and owner-occupied units (`B25003_001E`, `B25003_002E`), total and vacant housing units (`B25002_001E`, `B25002_003E`), median home value (`B25077_001E`), owner tenure before 2000 (`B25038_007E + B25038_008E` over `B25038_002E`), and free-and-clear ownership (`B25081_009E` over `B25081_001E`). Negative Census sentinel values are converted to `null`.
-  3. **Join & output:** Left-joins storm counts onto the Census county base (filling counties without recorded events with `0`) and writes Zstandard-compressed `data/counties.parquet` (**3,222 U.S. counties**, 17 columns, **122,909 bytes / ~122 KB**) alongside `data/counties_meta.json`.
-- **Why pre-compute:** Eliminates external data API latency, Census API rate limits, and large NOAA CSV downloads in Cloud Run. Most importantly, `CENSUS_API_KEY` is used **only** by the offline ETL script and is never stored in the repository or deployed to production.
+  3. **Join & output:** Left-joins storm counts onto the Census county base (filling counties without recorded events with `0`) and writes Zstandard-compressed `data/counties.parquet` (**3,222 U.S. counties**, 21 columns, **130,709 bytes / ~128 KB**) alongside `data/counties_meta.json`.
+- **Why pre-compute:** Eliminates external data API latency, Census API rate limits, and large NOAA CSV downloads in Cloud Run. Most importantly, `CENSUS_API_KEY` is used **only** by the offline ETL script and is never stored in the repository or deployed to production. `--reuse-census` recomputes the storm columns from the Census columns of the current table, without a key.
+- **Two layers, never mixed:** `GET /v1/counties/{fips}/signals` returns the historical standouts (official NOAA data, days with occurrence compared within households bands: under 10,000, 10,000 to 99,999, 100,000 or more) and, separately, the preliminary reports of the last 12 months from the Iowa Environmental Mesonet. If that service fails, the recent layer comes back as unavailable and the historical one is unaffected.
 
 ---
 
@@ -153,7 +156,7 @@ The core thesis is **AI proposes; code verifies, computes, and routes human revi
 | Zero PII & no database | No database and no direct SQL writes; all county reference data is read-only from `data/counties.parquet`. Single-line JSON logs (`api.log_event`) record only `event`, `status_code`, `mode`, `latency_ms`, `county_fips`, `vertical`, and aggregate counts/verdicts — never secrets, IP addresses, or raw inputs |
 | Access code & brute-force guard | `X-Access-Code` is validated in constant time (`hmac.compare_digest`). Invalid attempts use a dedicated per-IP `StrictRateLimiter` (`5/min`, `FAILED_CODES_DAILY_CAP = 1,000,000`) so brute-force guesses cannot consume the legitimate daily quota |
 | Rate limiting | `StrictRateLimiter` enforces a 60 s sliding window per client IP (last hop of `X-Forwarded-For`, default `5 req/min`) plus a global UTC daily quota (`50 req/day`). HTTP 429 includes `Retry-After` (exposed via CORS) |
-| Input surface (zero SSRF) | No runtime URL fetching; every requested `county_fips` must exist in `data/counties.parquet` (`HTTP 422` otherwise) |
+| Input surface (zero SSRF) | The only runtime data fetch goes to one fixed IEM URL, with parameters built from the server clock and the state of a validated county; every requested `county_fips` must exist in `data/counties.parquet` (`HTTP 422` otherwise) |
 | Configuration & frontend | `Settings` sets `hide_input_in_errors=True` so missing/invalid config never echoes secret values. Static UI enforces a strict `<meta http-equiv="Content-Security-Policy">` and renders all dynamic data via `textContent` only |
 | Keyless WIF & least-privilege IAM | `.github/workflows/deploy.yml` authenticates via GCP Workload Identity Federation (restricted to `fgm9000/county-campaign-builder` on `main`). Deploy SA (`county-campaign-deploy`) holds `roles/run.developer`, `roles/artifactregistry.writer`, and `roles/iam.serviceAccountUser` on the runtime SA only; runtime SA (`county-campaign-runtime`) has zero project-level roles and `secretAccessor` solely on `anthropic-api-key` and `county-campaign-live-access-code` |
 | Container & Cloud Run limits | Multi-stage `Dockerfile` (`python:3.12-slim` + `uv sync --frozen --no-dev --no-editable`) runs as non-root `appuser` (uid/gid `10001`). Cloud Run: `--memory=512Mi --cpu=1 --timeout=120 --min-instances=0 --max-instances=1 --concurrency=10` |

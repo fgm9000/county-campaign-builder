@@ -86,6 +86,8 @@ sequenceDiagram
 | `prompt.py` | Construtores determinísticos de prompt para gatilhos, qualificação, anúncios/LP, follow-up, regeneração direcionada e comparação (compartilhados literalmente com `playbook/README.md`) | `county_data`, `domain`, `models` |
 | `llm.py` | `ModelClient` (`Protocol`), DTOs estruturados, `AnthropicModelClient` (`claude-haiku-4-5` e `claude-sonnet-4-5`) e `FakeModelClient` determinístico (incluindo a armadilha de granizo em Dallas) | `county_data`, `domain`, `models`, `prompt`, SDK `anthropic` |
 | `graph.py` | `run_county_pipeline`, fan-out LangGraph com `Send` (`fan_out_counties`), `collect_counties_node`, `run_campaign` e `run_multi_campaign` | todos acima |
+| `signals.py` | Regra pura de destaque: dias de tempestade acima de 90% dos condados de porte parecido (domicílios), no máximo três por condado | `county_data`, `models` |
+| `recent.py` | `StormReportClient`: Local Storm Reports do IEM nos últimos 12 meses por estado, tempo limite de 30 s e cache do dia; a coluna de texto livre `REMARK` nunca é lida | `county_data`, `models`, `httpx` |
 | `limits.py` | `StrictRateLimiter` (janela deslizante de 60 s por IP + cota diária UTC) e `client_ip` (último salto de `X-Forwarded-For`) | — |
 | `settings.py` | Configuração tipada com `pydantic-settings`, `hide_input_in_errors=True` e validação de segredos em modo ao vivo | `pydantic-settings` |
 | `api.py` | App FastAPI, `RequestGuard`, `/v1/campaigns`, `/v1/campaigns/stream` (SSE), `/health`, CORS e logs JSON sem PII | todos acima |
@@ -114,7 +116,7 @@ Execuções multi-condado (`MultiCountyInput`, até `MAX_COUNTIES_PER_COMPARISON
 
 ## 4. Arquitetura de Dados de Referência (ADR 006)
 
-Em vez de consultar APIs públicas em tempo de execução, a base de condados é pré-computada offline em um único artefato somente leitura:
+A base de condados usada na geração de campanha é pré-computada offline em um único artefato somente leitura:
 
 - **Pipeline ETL em Polars (`scripts/build_county_table.py` + `county_data.py`):**
   1. **NOAA Storm Events (`2020–2024`, release `c20261118`):** Lê os CSVs anuais `StormEvents_details-ftp_v1.0_d<YEAR>_c20261118.csv.gz` (`latin-1`) e filtra quatro tipos de evento:
@@ -122,10 +124,11 @@ Em vez de consultar APIs públicas em tempo de execução, a base de condados é
      - `Thunderstorm Wind` com `MAGNITUDE >= 50.0` nós (registros de condado `CZ_TYPE == "C"`).
      - `Tornado` (registros de condado `CZ_TYPE == "C"`).
      - Eventos tropicais (`Hurricane (Typhoon)`, `Tropical Storm`, `Tropical Depression`): registros por zona (`CZ_TYPE == "Z"`) são expandidos para todos os condados cobertos pela zona NWS usando o mapeamento `bp16ap26.dbx`, somados aos registros diretos de condado.
-     - Os registros são deduplicados por `(EVENT_ID, fips, kind)` e agregados por código FIPS de 5 dígitos.
+     - Os registros são deduplicados por `(EVENT_ID, fips, kind)` e agregados por código FIPS de 5 dígitos, em número de registros e em dias de calendário distintos (`hail_days_1in`, `severe_wind_days`, `tornado_days`, `tropical_days`).
   2. **U.S. Census ACS 5-year (`2020–2024`):** Consulta `/data/2024/acs/acs5` em nível de condado: ano mediano de construção (`B25035_001E`), posse (`B25003`), vacância (`B25002`), valor mediano do imóvel (`B25077_001E`), proprietários com longo tempo de moradia pré-2000 (`B25038_007E + B25038_008E / B25038_002E`) e imóveis quitados sem hipoteca (`B25081_009E / B25081_001E`). Sentinelas negativos do Census viram `null`.
-  3. **Junção e saída:** Faz left-join das contagens de tempestades na base do Census (preenchendo condados sem eventos com `0`) e grava `data/counties.parquet` com compressão Zstandard (**3.222 condados dos EUA**, 17 colunas, **122.909 bytes / ~122 KB**) além de `data/counties_meta.json`.
-- **Por que pré-computar:** Elimina latência de APIs externas, limites de taxa do Census e downloads pesados da NOAA no Cloud Run. A chave `CENSUS_API_KEY` é usada **apenas** no script offline e nunca entra no repositório nem em produção.
+  3. **Junção e saída:** Faz left-join das contagens de tempestades na base do Census (preenchendo condados sem eventos com `0`) e grava `data/counties.parquet` com compressão Zstandard (**3.222 condados dos EUA**, 21 colunas, **130.709 bytes / ~128 KB**) além de `data/counties_meta.json`.
+- **Por que pré-computar:** Elimina latência de APIs externas, limites de taxa do Census e downloads pesados da NOAA no Cloud Run. A chave `CENSUS_API_KEY` é usada **apenas** no script offline e nunca entra no repositório nem em produção. `--reuse-census` recalcula as colunas de tempestade aproveitando as colunas do Census da tabela atual, sem chave.
+- **Duas camadas, nunca misturadas:** `GET /v1/counties/{fips}/signals` devolve os destaques históricos (dado oficial da NOAA, dias com ocorrência comparados por faixa de domicílios: menos de 10 mil, 10 mil a 99.999, 100 mil ou mais) e, em separado, os relatos preliminares dos últimos 12 meses do Iowa Environmental Mesonet. Se o serviço falhar, a camada recente volta como indisponível e a histórica não é afetada.
 
 ---
 
@@ -153,7 +156,7 @@ A tese central é **a IA propõe; o código verifica, calcula e encaminha para r
 | Zero PII e sem banco de dados | Sem banco de dados e sem escritas SQL diretas; os dados de condado são lidos em modo somente leitura de `data/counties.parquet`. Logs JSON de uma linha (`api.log_event`) registram apenas `event`, `status_code`, `mode`, `latency_ms`, `county_fips`, `vertical` e contagens/vereditos agregados — nunca segredos, IPs ou entradas brutas |
 | Código de acesso e anti-força bruta | `X-Access-Code` validado em tempo constante (`hmac.compare_digest`). Tentativas inválidas usam um `StrictRateLimiter` separado por IP (`5/min`, `FAILED_CODES_DAILY_CAP = 1.000.000`) para não esgotar a cota diária legítima |
 | Rate limiting | `StrictRateLimiter` aplica janela deslizante de 60 s por IP (último salto de `X-Forwarded-For`, padrão `5 req/min`) e cota diária global UTC (`50 req/dia`). HTTP 429 devolve `Retry-After` (exposto via CORS) |
-| Superfície de entrada (zero SSRF) | Sem busca de URLs em runtime; todo `county_fips` precisa existir em `data/counties.parquet` (caso contrário retorna `HTTP 422`) |
+| Superfície de entrada (zero SSRF) | A única busca de dados em runtime vai a uma URL fixa do IEM, com parâmetros montados a partir do relógio do servidor e do estado de um condado validado; todo `county_fips` precisa existir em `data/counties.parquet` (caso contrário retorna `HTTP 422`) |
 | Configuração e frontend | `Settings` define `hide_input_in_errors=True` para nunca vazar segredos em erros. A página estática impõe `<meta http-equiv="Content-Security-Policy">` estrita e renderiza textos dinâmicos exclusivamente via `textContent` |
 | WIF keyless e menor privilégio | `.github/workflows/deploy.yml` autentica via GCP Workload Identity Federation (restrito a `fgm9000/county-campaign-builder` na `main`). A SA de deploy (`county-campaign-deploy`) tem `roles/run.developer`, `roles/artifactregistry.writer` e `roles/iam.serviceAccountUser` apenas sobre a SA de runtime; a SA de runtime (`county-campaign-runtime`) tem zero papéis no projeto e `secretAccessor` apenas em `anthropic-api-key` e `county-campaign-live-access-code` |
 | Container e limites no Cloud Run | `Dockerfile` multi-stage (`python:3.12-slim` + `uv sync --frozen --no-dev --no-editable`) rodando como usuário não-root `appuser` (uid/gid `10001`). Cloud Run: `--memory=512Mi --cpu=1 --timeout=120 --min-instances=0 --max-instances=1 --concurrency=10` |
