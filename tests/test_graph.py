@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -20,14 +21,16 @@ from county_campaign_builder.graph import (
     CampaignDependencies,
     CountyInputDict,
     _build_human_review_list,
+    _draft_and_validate_ads_and_lp,
+    _draft_and_validate_followup,
     _fallback_comparison,
     _regenerate_failed_assets,
     _summarize_campaign,
-    _verify_comparison_recommendation,
     create_default_dependencies,
     run_campaign,
     run_county_pipeline,
     run_multi_campaign,
+    verify_comparison_recommendation,
 )
 from county_campaign_builder.llm import (
     COOK_FIPS,
@@ -237,6 +240,10 @@ def test_run_campaign_dallas_catches_planted_trap_and_computes_economics() -> No
     median_fact = next(f for f in campaign.facts if f.field == "median_home_value_usd")
     assert median_fact.status == "corrected"
     assert median_fact.value == 303000
+    assert median_fact.claim == (
+        "Median home value in Dallas County, Texas: $303,000 (official record)"
+    )
+    assert all(f.claim.endswith("(official record)") for f in campaign.facts)
     assert all(f.status in {"verified", "corrected"} for f in campaign.facts)
 
     assert campaign.unit_economics.verdict == "green"
@@ -256,7 +263,11 @@ def test_run_campaign_dallas_catches_planted_trap_and_computes_economics() -> No
     assert all(s.status == "approved" for s in campaign.assets.sms_messages)
     assert len(campaign.assets.email_followups) == 2
     assert all(e.status == "approved" for e in campaign.assets.email_followups)
-    assert campaign.needs_human_review == []
+    # The stand-in copy promises fee terms, which only the lead buyer can confirm.
+    assert {(item.item, item.rule_id) for item in campaign.needs_human_review} == {
+        ("lp_bullet_3", "review-offer-terms"),
+        ("email_1", "review-offer-terms"),
+    }
 
 
 def test_run_campaign_canonical_traffic_lights_pinellas_and_cook() -> None:
@@ -682,9 +693,10 @@ def test_run_multi_campaign_canonical_three_counties() -> None:
     ]
     assert all(c.status == "success" for c in comparison.campaigns)
     assert comparison.recommended_county_fips == DALLAS_FIPS
-    assert "Dallas County, TX (FIPS 48113)" in comparison.summary
-    assert "Pinellas County (12103)" in comparison.summary
-    assert "Cook County, IL (FIPS 17031)" in comparison.summary
+    for campaign in comparison.campaigns:
+        verdict = campaign.unit_economics.verdict.upper()
+        line = f"{campaign.county_name} (FIPS {campaign.county_fips}): {verdict}, "
+        assert line in comparison.summary
 
 
 def test_run_multi_campaign_partial_failure_degrades_gracefully() -> None:
@@ -862,7 +874,7 @@ def test_compare_rejects_red_recommendation_and_uses_fallback() -> None:
         ),
     ]
     comp_output = ComparisonOutput(recommended_county_fips=COOK_FIPS, summary="Pick Cook")
-    verified = _verify_comparison_recommendation(mixed, comp_output)
+    verified = verify_comparison_recommendation(mixed, comp_output)
 
     assert verified.recommended_county_fips == DALLAS_FIPS
     assert COOK_FIPS in verified.summary
@@ -938,7 +950,9 @@ def test_compare_keeps_valid_green_or_yellow_llm_recommendation() -> None:
     )
     assert all(c.unit_economics.verdict == "yellow" for c in result.campaigns)
     assert result.recommended_county_fips == PINELLAS_FIPS
-    assert result.summary == "Pinellas selected on strong local triggers."
+    # The model only proposes the county; its prose never reaches the summary.
+    assert "strong local triggers" not in result.summary
+    assert "Recommended for launch: " in result.summary
 
 
 def test_compare_all_red_counties_returns_no_recommendation() -> None:
@@ -1001,5 +1015,79 @@ def test_canonical_benchmark_still_recommends_dallas() -> None:
 
     summaries = [_summarize_campaign(c) for c in campaigns]
     comp_output = FakeModelClient().compare_counties(summaries)
-    verified = _verify_comparison_recommendation(campaigns, comp_output)
+    verified = verify_comparison_recommendation(campaigns, comp_output)
     assert verified.recommended_county_fips == DALLAS_FIPS
+
+
+def test_comparison_summary_is_written_only_from_computed_figures() -> None:
+    campaign = run_campaign(
+        CampaignInput(
+            county_fips=DALLAS_FIPS,
+            vertical="motivated_seller",
+            bid_per_lead_usd=125.0,
+            cpc_usd=NumericRange(min=2.0, max=4.0),
+            landing_cvr=NumericRange(min=0.05, max=0.10),
+        ),
+        create_default_dependencies(Settings(fake_model=True)),
+    )
+    failed = campaign.model_copy(update={"county_fips": COOK_FIPS, "status": "failed"})
+    output = ComparisonOutput(
+        recommended_county_fips=DALLAS_FIPS, summary="Older housing guarantees profit."
+    )
+
+    result = verify_comparison_recommendation([campaign, failed], output)
+
+    assert result.summary.splitlines() == [
+        "Dallas County, Texas (FIPS 48113): GREEN, CPL $20.00 to $80.00 against a "
+        "$125.00 bid; max viable CPC $6.25.",
+        "Dallas County, Texas (FIPS 17031): no result.",
+        "Recommended for launch: Dallas County, Texas. The model proposed it and code "
+        "accepted it: the county ran successfully and its verdict is not red.",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("field", "item_id"),
+    [("headlines", "headline_1"), ("bullet_points", "lp_bullet_1")],
+)
+def test_ad_copy_with_unfilled_placeholder_is_rejected_for_regeneration(
+    field: str, item_id: str
+) -> None:
+    deps = create_default_dependencies(Settings(fake_model=True))
+    draft = FakeModelClient().draft_ads_and_lp(
+        "Dallas County, Texas", deps.verticals_config.verticals["motivated_seller"], []
+    )
+    values = list(getattr(draft, field))
+    values[0] = "Call [contact number]"
+    override = _StubModelClient(ads_lp_override=draft.model_copy(update={field: values}))
+
+    _, _, failures = _draft_and_validate_ads_and_lp(
+        "Dallas County, Texas",
+        deps.verticals_config.verticals["motivated_seller"],
+        [],
+        replace(deps, model=override),
+    )
+
+    assert [failed_id for failed_id, _ in failures] == [item_id]
+    assert "placeholder: [contact number]" in failures[0][1]
+
+
+def test_followup_with_unfilled_placeholder_is_rejected_for_regeneration() -> None:
+    deps = create_default_dependencies(Settings(fake_model=True))
+    vertical = deps.verticals_config.verticals["motivated_seller"]
+    output = FollowupOutput(
+        sms_messages=[
+            f"{vertical.brand_name}: visit [your website] today. Reply STOP to opt out.",
+        ],
+        emails=[
+            EmailItem(subject="Your offer", body="Phone: [contact number]"),
+        ],
+    )
+    override = _StubModelClient(followup_override=output)
+
+    sms, emails, failures = _draft_and_validate_followup(
+        "Dallas County, Texas", vertical, [], replace(deps, model=override)
+    )
+
+    assert [failed_id for failed_id, _ in failures] == ["sms_1", "email_1_body"]
+    assert (sms[0].status, emails[0].status) == ("rejected", "rejected")

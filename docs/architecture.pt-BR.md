@@ -32,8 +32,8 @@ flowchart TB
 
 A aplicação opera em dois modos claramente separados:
 
-- **Modo estático (playground público padrão):** A página no GitHub Pages (`web/index.html`, `web/app.js`) lê cenários pré-computados de `web/examples.json`, gerados offline por `scripts/build_examples.py` com o grafo real em modo fake (`FakeModelClient`) e protegidos contra deriva por `tests/test_drift.py`. Tem **custo zero de API e servidor**.
-- **Modo ao vivo:** Na aba "Execução ao vivo", o operador envia qualquer um dos 3.222 códigos FIPS de condados dos EUA, a vertical (`motivated_seller` ou `roofing`), o lance por lead e as faixas de CPC/CVR com o cabeçalho `X-Access-Code`. A API no Cloud Run (`api.py`) autentica a requisição, valida o FIPS em `data/counties.parquet`, executa o pipeline na API da Anthropic (`claude-haiku-4-5` e `claude-sonnet-4-5`) e transmite eventos de progresso etapa a etapa (`progress`, `done` ou `error`) via Server-Sent Events (`POST /v1/campaigns/stream`, além da rota síncrona `POST /v1/campaigns`).
+- **Modo estático (playground público padrão):** A página no GitHub Pages (`web/index.html`, `web/app.js`) lê cenários pré-computados de `web/examples.json`, gerados por `scripts/build_examples.py` com o grafo real, offline em modo fake (`FakeModelClient`, `source: "simulated"`) ou com os modelos reais (`--live`, `source: "live"`). A página informa qual está mostrando, e `tests/test_drift.py` protege o arquivo. Tem **custo zero de API e servidor**.
+- **Modo ao vivo:** Na aba "Execução ao vivo", o operador envia qualquer um dos 3.222 códigos FIPS de condados dos EUA, a vertical (`motivated_seller` ou `roofing`), o lance por lead, a faixa de CPC e a faixa de CVR (o formulário web envia uma única estimativa de CVR como mínimo e máximo) com o cabeçalho `X-Access-Code`. A API no Cloud Run (`api.py`) autentica a requisição, valida o FIPS em `data/counties.parquet`, executa o pipeline na API da Anthropic (`claude-haiku-4-5` e `claude-sonnet-4-5`) e transmite eventos de progresso etapa a etapa (`progress`, `done` ou `error`) via Server-Sent Events (`POST /v1/campaigns/stream`, além da rota síncrona `POST /v1/campaigns`).
 
 ---
 
@@ -107,7 +107,7 @@ Execuções multi-condado (`MultiCountyInput`, até `MAX_COUNTIES_PER_COMPARISON
 - **Isolamento independente e degradação graciosa:**
   - `run_county_pipeline` envolve toda a execução por condado em `try/except`. Se um condado falhar (FIPS desconhecido, vertical inválida, `LlmError` ou exceção inesperada), apenas aquele ramo retorna `CountyCampaign(status="failed", error_message=..., unit_economics=...)` (usando `_fallback_unit_economics` se a economia ainda não tiver sido calculada). Os demais condados continuam normalmente e a comparação é concluída.
 - **Agregação e recomendação (`compare_counties`):**
-  - Após o término de todos os ramos `Send`, `compare_counties_node` reordena `state["campaigns"]` pela ordem original de `county_fips_list`, resume os dados ancorados com `_summarize_campaign` e chama `deps.model.compare_counties(summaries)` (`claude-sonnet-4-5`) para gerar o `CampaignComparison`.
+  - Após o término de todos os ramos `Send`, `compare_counties_node` reordena `state["campaigns"]` pela ordem original de `county_fips_list`, resume os dados ancorados com `_summarize_campaign` e chama `deps.model.compare_counties(summaries)` (`claude-sonnet-4-5`) para obter uma proposta de condado. `verify_comparison_recommendation` rejeita condado vermelho ou desconhecido, e o resumo é escrito pelo código a partir dos números calculados; o texto do modelo é descartado.
   - Se todos os condados falharem ou se `compare_counties` levantar `LlmError`, `_fallback_comparison` seleciona deterministicamente o melhor condado bem-sucedido por `_VERDICT_PRIORITY` (`green` < `yellow` < `red`) e menor CPL no pior cenário (`cpl_worst_usd`).
 
 ---
@@ -135,7 +135,7 @@ A tese central é **a IA propõe; o código verifica, calcula e encaminha para r
 
 | Risco | Proteção | Onde |
 |---|---|---|
-| Estatística alucinada ou incorreta | Todo número citado traz `field` e `value`; comparado com `CountyRecord` (tolerância `±0,01` em float ou exata em int). Divergências são sobrescritas com `source_value`, marcadas como `corrected` e registradas em `corrections`; campos sem origem viram `unverified` e ficam fora de `grounded_facts` | `domain.verify_numeric_facts`, `graph.py` |
+| Estatística alucinada ou incorreta | Todo número citado traz `field` e `value`; comparado com `CountyRecord` (tolerância `±0,01` em float ou exata em int). Divergências são sobrescritas com `source_value`, marcadas como `corrected` e registradas em `corrections`; a frase do fato é escrita pelo código a partir do registro oficial; campos sem origem viram `unverified` e ficam fora de `grounded_facts` | `domain.verify_numeric_facts`, `graph.py` |
 | Erro de conta do leilão | 100% código determinístico: `CPL = round(CPC / CVR, 2)`, `CPC máx. = round(Bid × CVR mín., 2)` e classificação `green`/`yellow`/`red` contra `bid_per_lead_usd` | `economics.calculate_unit_economics` |
 | Estouro de caracteres em anúncios e SMS | Títulos RSA `≤ 30`, descrições RSA `≤ 90` e SMS `≤ 160` caracteres (medidos após normalização Unicode NFC) | `domain.check_character_limit`, `config/compliance.json` |
 | Violação de Fair Housing (`42 U.S.C. 3604`) | Varredura por regex (case-insensitive) em anúncios, LP, SMS e e-mails cobrindo classes protegidas (status familiar, raça/religião/origem nacional, deficiência) e blockbusting (`fha-blockbusting`) | `domain.find_fair_housing_violations`, `config/compliance.json` |
@@ -165,7 +165,7 @@ A tese central é **a IA propõe; o código verifica, calcula e encaminha para r
 Qualidade e guardrails são verificados em duas camadas sob `evals/`:
 
 - **5 métricas determinísticas DeepEval no CI (`evals/metrics.py`, `evals/test_deterministic.py`, modo fake offline):**
-  1. `NumericAccuracyMetric`: valida que todo fato `verified`/`corrected` bate com `data/counties.parquet` e que divergências (como a armadilha de granizo em Dallas: `120` vs `102`) aparecem em `corrections`.
+  1. `NumericAccuracyMetric`: valida que todo fato `verified`/`corrected` bate com `data/counties.parquet` e que divergências (como o valor de imóvel plantado em Dallas: `US$ 350.000` vs `US$ 303.000`) aparecem em `corrections`.
   2. `CharacterLimitMetric`: garante títulos `≤ 30`, descrições `≤ 90` e SMS `≤ 160` caracteres em ativos aprovados/regenerados.
   3. `ComplianceMetric`: verifica marca e opt-out TCPA no SMS, consentimento na LP e ausência de violações de Fair Housing em ativos aprovados/regenerados.
   4. `QualificationCoverageMetric`: valida cobertura dos 5 `required_question_topics` da vertical.
@@ -174,4 +174,4 @@ Qualidade e guardrails são verificados em duas camadas sob `evals/`:
 - **G-Eval ao vivo (`evals/test_copy_live.py`, manual `LIVE_EVAL=1`):**
   - Executa o pipeline real na Anthropic (`claude-haiku-4-5` + `claude-sonnet-4-5`) em 4 cenários canônicos (`dallas_motivated_seller`, `pinellas_motivated_seller`, `cook_motivated_seller`, `dallas_roofing`).
   - Roda todas as 5 métricas determinísticas mais a métrica `GEval` de qualidade de copy (`GEVAL_THRESHOLD = 0.7`) com o juiz independente `claude-opus-5-5` (avaliando relevância local, clareza da oferta, ausência de clichês e legibilidade), gravando o relatório em `eval-results-live.json`.
-- **Sincronização de artefatos e prompts:** `tests/test_drift.py` garante que `web/examples.json` não derive do grafo, e `tests/test_playbook.py` impõe igualdade exata entre os prompts de `src/county_campaign_builder/prompt.py` e o playbook não-código `playbook/README.md`.
+- **Sincronização de artefatos e prompts:** `tests/test_drift.py` mantém o `web/examples.json` simulado idêntico à saída do grafo (e, para saída salva do modelo real, confere a economia e os números do condado), e `tests/test_playbook.py` impõe igualdade exata entre os prompts de `src/county_campaign_builder/prompt.py` e o playbook não-código `playbook/README.md`.

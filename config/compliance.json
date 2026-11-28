@@ -90,7 +90,14 @@
           "\\bguarantee[ds]?\\b",
           "\\bclose in \\d+ days?\\b",
           "\\b\\d+[- ]days? clos(e|ing)\\b",
-          "\\bno (fees|commissions?|closing costs)\\b",
+          "\\b(?:no|zero|without)\\b[^.,;:?]{0,25}?\\b(?:fees?|commissions?|closing costs)\\b",
+          "\\bwithout\\b[^.;?]{0,25}?\\bagent fees\\b",
+          "\\bas (?:few|little) as \\d+",
+          "\\bclos(?:e|es|ing)\\b[^.?]{0,20}?\\b(?:in|typically)\\b[^.?]{0,15}?\\d+\\s*(?:(?:-|–|—|to)\\s*\\d+[\\s-]*)?(?:business )?(?:days?|hours?)\\b",
+          "\\bclose[sd]? in days\\b",
+          "\\bsaves?\\b[^.]{0,15}?\\d+(?:\\s*(?:-|–|—)\\s*\\d+)?\\s*%",
+          "\\brisk[- ]free\\b",
+          "\\bno (?:\\w+ )?risk\\b",
           "\\b(top|highest|best) (dollar|price|offer)\\b",
           "\\bcash (offer )?(in|within) \\d+ (hours?|days?)\\b"
         ]

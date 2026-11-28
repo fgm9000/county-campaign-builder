@@ -25,6 +25,27 @@ DEFAULT_PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_COMPLIANCE_CONFIG_PATH = DEFAULT_PROJECT_ROOT / "config" / "compliance.json"
 DEFAULT_VERTICALS_CONFIG_PATH = DEFAULT_PROJECT_ROOT / "config" / "verticals.json"
 NUMERIC_ABS_TOLERANCE = 0.01
+PLACEHOLDER = re.compile(r"\[[^\[\]\n]{1,60}\]")
+STORM_FIELDS = frozenset(
+    {"hail_reports_1in", "severe_wind_reports", "tornado_events", "tropical_events"}
+)
+# Plain-language meaning of each numeric column in the county table.
+FIELD_LABELS = {
+    "hail_reports_1in": "Hail reports of 1 inch or larger",
+    "severe_wind_reports": "Severe wind reports (50+ kt)",
+    "tornado_events": "Tornado events",
+    "tropical_events": "Tropical storm or hurricane events",
+    "median_year_built": "Median year homes were built",
+    "households": "Households",
+    "owner_occupied": "Owner-occupied households",
+    "owner_occupied_pct": "Share of households that own their home",
+    "housing_units": "Housing units",
+    "vacant_units": "Vacant housing units",
+    "vacancy_pct": "Housing vacancy rate",
+    "median_home_value_usd": "Median home value",
+    "owner_long_tenure_pct": "Owner households that moved in before 2000",
+    "free_and_clear_pct": "Owner-occupied homes owned free and clear",
+}
 
 
 class CharacterLimits(Contract):
@@ -141,6 +162,20 @@ def _values_match(llm_value: float | int, source_value: float | int) -> bool:
     return int(llm_value) == int(source_value)
 
 
+def _official_claim(field: str, value: float | int, county: CountyRecord) -> str:
+    """State a county figure in code, so no model wording reaches a verified fact."""
+    if field.endswith("_usd"):
+        figure = f"${value:,.0f}"
+    elif field.endswith("_pct"):
+        figure = f"{value}%"
+    elif field == "median_year_built":
+        figure = str(value)
+    else:
+        figure = f"{value:,}"
+    period = f", {county.years_covered}" if field in STORM_FIELDS else ""
+    return f"{FIELD_LABELS[field]} in {county.county_name}{period}: {figure} (official record)"
+
+
 def verify_numeric_facts(
     facts: Sequence[NumericFact],
     county: CountyRecord,
@@ -170,11 +205,9 @@ def verify_numeric_facts(
             verified_facts.append(fact.model_copy(update={"status": status}))
             continue
 
-        if _values_match(fact.value, source_val):
-            status = "verified"
-            verified_facts.append(fact.model_copy(update={"status": status}))
-        else:
-            status = "corrected"
+        matches = _values_match(fact.value, source_val)
+        status = "verified" if matches else "corrected"
+        if not matches:
             corrections.append(
                 NumericCorrection(
                     field=fact.field,
@@ -183,9 +216,20 @@ def verify_numeric_facts(
                     reason=f"Corrected from {fact.value} to source value {source_val}.",
                 )
             )
-            verified_facts.append(fact.model_copy(update={"value": source_val, "status": status}))
+        update: dict[str, object] = {
+            "status": status,
+            "claim": _official_claim(fact.field, source_val, county),
+        }
+        if not matches:
+            update["value"] = source_val
+        verified_facts.append(fact.model_copy(update=update))
 
     return verified_facts, corrections
+
+
+def find_placeholders(text: str) -> list[str]:
+    """Report bracketed blanks, such as [contact number], left unfilled by the model."""
+    return [f"Contains an unfilled placeholder: {found}." for found in PLACEHOLDER.findall(text)]
 
 
 def check_character_limit(text: str, max_chars: int) -> tuple[bool, int]:

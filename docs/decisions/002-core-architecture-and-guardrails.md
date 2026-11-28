@@ -15,7 +15,7 @@ The main graph fans out (`Send`) across counties and ends at `compare_counties`.
 **Guardrails:**
 | Risk | Protection (code) |
 |---|---|
-| Invented or wrong number | Every cited number must include `field` and `value`. Code compares against the county table; mismatches are corrected to the source value and logged in `corrections`, and values without a source field are removed |
+| Invented or wrong number | Every cited number must include `field` and `value`. Code compares against the county table; mismatches are corrected to the source value and logged in `corrections`, values without a source field are marked `unverified` and kept out of drafting, and every checked fact sentence is written by code from the official record |
 | Wrong math | Auction math lives only in code: CPL = CPC ÷ conversion; max CPC = bid × conversion; traffic light across ranges |
 | Ad over character limit | Headlines ≤ 30 chars and descriptions ≤ 90 chars, counted by code |
 | SMS without consent or opt-out | TCPA rule: SMS must identify the sender and include opt-out ("Reply STOP"); 160-character limit per segment |

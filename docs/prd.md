@@ -63,6 +63,8 @@ For each county, the pack delivers:
 7. Code computes the auction math and traffic light, and builds the human review list.
 8. Across the 3 counties, code builds the comparison table.
 
+**2026-11-27 revision:** CPC and CVR are labelled on screen as example inputs. The web form asks for one landing CVR estimate (sent as both ends of the range) and shows where it pays off. Unbacked figures are marked `unverified` rather than removed.
+
 **Auction math (code only):**
 - CPL = CPC ÷ LP conversion rate.
 - Max CPC that pencils out = bid × conversion rate.

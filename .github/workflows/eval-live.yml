@@ -13,12 +13,12 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --frozen
-      - name: Run live positioning evals
+      - name: Run live copy evals
         env:
           LIVE_EVAL: "1"
           DEEPEVAL_TELEMETRY_OPT_OUT: "1"
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: uv run pytest evals/test_positioning_live.py -q
+        run: uv run pytest evals/test_copy_live.py -q
       - name: Upload live eval results
         if: always()
         uses: actions/upload-artifact@v7

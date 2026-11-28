@@ -12,7 +12,6 @@ from pydantic import SecretStr
 
 from county_campaign_builder.api import (
     ACCESS_CODE_HEADER,
-    PROGRESS_STAGES,
     configure_logging,
     create_app,
     create_app_from_env,
@@ -20,6 +19,7 @@ from county_campaign_builder.api import (
 from county_campaign_builder.county_data import CountyRecord
 from county_campaign_builder.domain import VerticalConfig
 from county_campaign_builder.graph import (
+    PROGRESS_STAGES,
     CampaignDependencies,
     create_default_dependencies,
     run_campaign,
@@ -303,9 +303,10 @@ def test_stream_handles_pipeline_failure_with_error_event(deps: CampaignDependen
     )
     assert response.status_code == 200
     events = _parse_sse(response.text)
-    assert [name for name, _ in events] == ["progress", "error"]
-    assert events[0][1] == {"fips": DALLAS_FIPS, "stage": "loading_data"}
-    assert events[1][1] == {"error": "campaign_failed"}
+    assert [name for name, _ in events] == ["progress", "progress", "error"]
+    # Only the stages that really finished before the model failed are reported.
+    assert [data["stage"] for _, data in events[:-1]] == list(PROGRESS_STAGES[:2])
+    assert events[-1][1] == {"error": "campaign_failed"}
     assert "simulated upstream failure" not in response.text
 
 
@@ -323,8 +324,8 @@ def test_stream_handles_unhandled_exception_with_error_event(
     )
     assert response.status_code == 200
     events = _parse_sse(response.text)
-    assert [name for name, _ in events] == ["progress", "error"]
-    assert events[1][1] == {"error": "campaign_failed"}
+    assert [name for name, _ in events] == ["error"]
+    assert events[0][1] == {"error": "campaign_failed"}
     assert "internal-secret-trace" not in response.text
 
 

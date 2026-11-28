@@ -1,6 +1,7 @@
 {
   "version": "1.0",
-  "generated_at": "2026-11-21",
+  "source": "live",
+  "generated_at": "2026-11-28",
   "canonical_inputs": {
     "48113": {
       "county_fips": "48113",
@@ -52,42 +53,42 @@
         "error_message": null,
         "facts": [
           {
-            "claim": "Median home value is $350,000 in Dallas County, Texas",
-            "field": "median_home_value_usd",
-            "value": 303000,
-            "source": "U.S. Census Bureau ACS 2020-2024",
-            "status": "corrected"
-          },
-          {
-            "claim": "42.69% of owner-occupied homes are owned free and clear",
+            "claim": "Owner-occupied homes owned free and clear in Dallas County, Texas: 42.69% (official record)",
             "field": "free_and_clear_pct",
             "value": 42.69,
             "source": "U.S. Census Bureau ACS 2020-2024",
             "status": "verified"
           },
           {
-            "claim": "26.6% of owner-occupied households moved in before 2000",
+            "claim": "Housing vacancy rate in Dallas County, Texas: 7.72% (official record)",
+            "field": "vacancy_pct",
+            "value": 7.72,
+            "source": "U.S. Census Bureau ACS 2020-2024",
+            "status": "verified"
+          },
+          {
+            "claim": "Median year homes were built in Dallas County, Texas: 1983 (official record)",
+            "field": "median_year_built",
+            "value": 1983,
+            "source": "U.S. Census Bureau ACS 2020-2024",
+            "status": "verified"
+          },
+          {
+            "claim": "Owner households that moved in before 2000 in Dallas County, Texas: 26.6% (official record)",
             "field": "owner_long_tenure_pct",
             "value": 26.6,
             "source": "U.S. Census Bureau ACS 2020-2024",
             "status": "verified"
           },
           {
-            "claim": "7.72% housing vacancy rate in Dallas County, Texas",
-            "field": "vacancy_pct",
-            "value": 7.72,
-            "source": "U.S. Census Bureau ACS 2020-2024",
+            "claim": "Hail reports of 1 inch or larger in Dallas County, Texas, 2020-2024: 102 (official record)",
+            "field": "hail_reports_1in",
+            "value": 102,
+            "source": "NOAA Storm Events 2020-2024",
             "status": "verified"
           }
         ],
-        "corrections": [
-          {
-            "field": "median_home_value_usd",
-            "llm_value": 350000,
-            "source_value": 303000,
-            "reason": "Corrected from 350000 to source value 303000."
-          }
-        ],
+        "corrections": [],
         "unit_economics": {
           "bid_per_lead_usd": 125.0,
           "cpl_best_usd": 20.0,
@@ -102,7 +103,7 @@
               "status": "approved",
               "rejection_reason": null,
               "question_index": 1,
-              "question": "How soon are you hoping to sell your property in Dallas County, Texas?",
+              "question": "What's your ideal timeline for selling your home\u2014are you looking to close within the next 30 days, 60 days, or do you have more flexibility?",
               "topic": "timeline",
               "why": "How soon they need to sell separates motivated sellers from browsers."
             },
@@ -110,7 +111,7 @@
               "status": "approved",
               "rejection_reason": null,
               "question_index": 2,
-              "question": "What is the overall condition of the home, and are there any major repairs needed?",
+              "question": "Could you describe the current condition of your home\u2014are there any major repairs, renovations, or updates that would need to be done before selling?",
               "topic": "property_condition",
               "why": "Repairs needed is the main reason to accept an as-is cash offer."
             },
@@ -118,7 +119,7 @@
               "status": "approved",
               "rejection_reason": null,
               "question_index": 3,
-              "question": "Is the property currently listed with a real estate agent or on the MLS?",
+              "question": "Is your home currently listed with a real estate agent on the MLS, or are you exploring off-market options?",
               "topic": "listed_with_agent",
               "why": "A property already listed on the MLS is usually not an off-market deal."
             },
@@ -126,7 +127,7 @@
               "status": "approved",
               "rejection_reason": null,
               "question_index": 4,
-              "question": "Are you the sole owner on the title, or are other co-owners part of the decision?",
+              "question": "Are you the sole owner of the property, or are there other owners on the title who would need to be part of the sale decision?",
               "topic": "decision_maker",
               "why": "Only the owner on the title (or all owners) can sign."
             },
@@ -134,7 +135,7 @@
               "status": "approved",
               "rejection_reason": null,
               "question_index": 5,
-              "question": "What is your primary reason for selling right now (such as relocation, inheritance, or managing tenants)?",
+              "question": "What's motivating you to sell at this time\u2014is it a relocation, inheritance, rental property management, financial reasons, or something else?",
               "topic": "reason_for_selling",
               "why": "Inheritance, relocation, tired landlord or financial pressure predict a deal."
             }
@@ -149,71 +150,81 @@
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "No Costly Repairs Needed"
+                "text": "Skip Repairs\u2014Cash Offer Fast"
               },
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Fair Cash Offer For Owners"
+                "text": "Dallas Home Buyers \u2013 No Fees"
+              },
+              {
+                "status": "regenerated",
+                "rejection_reason": null,
+                "text": "Skip Updates & Sell As-Is"
               },
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Skip Agent Fees & Delays"
+                "text": "Storm Damage? We Buy As-Is"
               },
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Sell On Your Own Timeline"
+                "text": "Close on Your Timeline\u2014Cash"
               }
             ],
             "descriptions": [
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Request a straightforward as-is cash offer for your Dallas home today."
+                "text": "Own an older Dallas home? Skip the roof, plumbing, & electrical fixes. Get a cash offer."
               },
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Skip costly repairs, cleanouts, and agent fees. Sell on your exact timeline."
+                "text": "Hail damage wearing you down? Sell as-is & avoid contractor stress. Local Dallas buyers."
               },
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Avoid holding costs and inspection delays with a direct local cash offer."
+                "text": "Tired of vacancy costs & property taxes? We buy houses fast in any condition\u2014zero fees."
+              },
+              {
+                "status": "regenerated",
+                "rejection_reason": null,
+                "text": "No agent commissions. No repairs. Close on your schedule. Cash for your Dallas home."
               }
             ]
           },
           "landing_page": {
             "status": "approved",
             "rejection_reason": null,
-            "headline": "Request a Straightforward As-Is Cash Offer in Dallas County, Texas",
-            "subheadline": "Work directly with Example Home Buyers to sell on your timeline without listing.",
-            "cta_text": "Get My Property Review",
+            "headline": "Sell Your Dallas County Home As-Is\u2014Fast Cash, Zero Repairs",
+            "subheadline": "Own an older or storm-worn property? Skip the contractor headaches, avoid costly updates, and close on your schedule with a local cash buyer.",
+            "cta_text": "Get My Cash Offer Now",
             "bullet_points": [
-              "Sell 100% as-is \u2014 no repairs, cleaning, or staging required.",
-              "Skip expensive updates \u2014 avoid out-of-pocket costs on aging roofs or plumbing.",
-              "Zero agent commissions, hidden fees, or closing cost surprises.",
-              "Flexible closing timeline on your schedule (close on your preferred date).",
-              "Direct cash offer review with a dedicated Dallas County, Texas specialist."
+              "We buy as-is\u2014no need to fix roofs, plumbing, electrical, or storm damage before selling",
+              "Zero real estate agent commissions or hidden fees\u2014you keep more of your equity",
+              "Close on your timeline, whether you need to move quickly or need a few extra weeks",
+              "Skip months of contractor repairs on aging systems\u2014sell your home in its current condition",
+              "Local Dallas County specialists who understand older homes and storm-related wear"
             ],
-            "consent_disclosure": "By submitting this form, you agree to receive automated marketing calls and texts from Example Home Buyers at the number provided. Consent is not a condition of any purchase. Reply STOP to opt out."
+            "consent_disclosure": "By submitting this form, you consent to receive automated calls, texts, and emails from Example Home Buyers at the number and address provided, including by autodialer. Consent is not a condition of purchase. Reply STOP to opt out of text messages or click unsubscribe in emails. Message and data rates may apply."
           },
           "sms_messages": [
             {
               "status": "approved",
               "rejection_reason": null,
               "message_index": 1,
-              "text": "Example Home Buyers: Hi! We received your request for an as-is cash offer in Dallas. When can we chat? Reply STOP to opt out.",
-              "char_count": 125
+              "text": "Hi! Example Home Buyers here. Sell your Dallas home as-is\u2014no repairs, no contractors, no agent fees. Get a fair cash offer today. Reply STOP to opt out.",
+              "char_count": 152
             },
             {
               "status": "approved",
               "rejection_reason": null,
               "message_index": 2,
-              "text": "Example Home Buyers: Still looking to sell your Dallas house as-is? Reply with your timeline! Reply STOP to opt out.",
-              "char_count": 116
+              "text": "Example Home Buyers: Skip the stress. We buy homes as-is in Dallas County. No inspections, no appraisals, no waiting. Let's talk. Reply STOP to opt out.",
+              "char_count": 152
             }
           ],
           "email_followups": [
@@ -221,19 +232,50 @@
               "status": "approved",
               "rejection_reason": null,
               "email_index": 1,
-              "subject": "Your as-is property review for Dallas County, Texas",
-              "body": "Hello,\n\nThank you for requesting an as-is review for your Dallas property with Example Home Buyers in Dallas County, Texas.\n\nWe specialize in straightforward as-is home purchases across Dallas:\n\u2022 100% As-Is: No out-of-pocket repairs or cleaning required.\n\u2022 Zero Commissions: No 6% agent fees or hidden closing deductions.\n\u2022 Certainty & Timeline: Close on your preferred schedule.\n\nReply directly to this email with a convenient time for a brief 5-minute\ncall so we can review your property details and prepare your cash offer.\n\nBest regards,\nExample Home Buyers"
+              "subject": "Sell Your Dallas Home As-Is\u2014No Repair Headaches",
+              "body": "Hello,\n\nWe know that homes in Dallas County often carry the weight of deferred maintenance, roof concerns, or foundation issues that feel overwhelming to address. That's exactly why homeowners like you turn to us.\n\nExample Home Buyers specializes in purchasing homes as-is\u2014meaning you don't pay for inspections, contractors, or costly repairs before sale. No surprises, no negotiation over repair estimates, no months waiting for work to be completed.\n\nWhether your home needs attention to the roof, foundation, electrical systems, or cosmetic updates, we're ready to make a straightforward offer based on the home's current condition.\n\nLet's schedule a brief conversation about your home and timeline. There's no obligation, and we respect your privacy completely.\n\nTo learn more, reply to this email or reach out at your earliest convenience.\n\nBest regards,\nExample Home Buyers\nDallas County, Texas"
             },
             {
               "status": "approved",
               "rejection_reason": null,
               "email_index": 2,
-              "subject": "Skip repair costs and delays on your Dallas home (Example Home Buyers)",
-              "body": "Hello,\n\nWe wanted to follow up on your recent cash offer inquiry with Example Home Buyers\nfor Dallas County, Texas.\n\nIf you want to sell without retail open houses, bank financing delays,\nor spending money on deferred repairs, we are ready to help.\n\nThere is zero obligation. Reply here or share the best number to connect.\n\nBest regards,\nExample Home Buyers"
+              "subject": "Financial Certainty\u2014Sell Without Fees or Holding Costs",
+              "body": "Hello,\n\nOne of the biggest concerns homeowners share with us is the hidden drain of holding costs: property taxes, insurance, and maintenance on a home you no longer want to manage. Add agent commissions and closing delays, and the burden becomes real.\n\nExample Home Buyers eliminates that burden entirely. When you sell to us:\n\n\u2022 No agent commissions or realtor fees\n\u2022 No appraisals, inspections, or contingencies\n\u2022 No months of uncertainty about your sale\n\u2022 You avoid ongoing property taxes and insurance expenses during a prolonged listing\n\nWe handle everything directly with you, and our offer reflects a fair price for your home in its current condition. The result is financial clarity and peace of mind.\n\nIf you're carrying a vacant home, managing an inherited property, or simply ready to move forward without stress, we'd welcome the opportunity to discuss how we can help.\n\nPlease reply to this email, and we'll connect at a time that works for you.\n\nWith respect,\nExample Home Buyers\nDallas County, Texas"
             }
           ]
         },
-        "needs_human_review": []
+        "needs_human_review": [
+          {
+            "item": "headline_3",
+            "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+            "rule_id": "review-offer-terms"
+          },
+          {
+            "item": "description_3",
+            "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+            "rule_id": "review-offer-terms"
+          },
+          {
+            "item": "description_4",
+            "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+            "rule_id": "review-offer-terms"
+          },
+          {
+            "item": "lp_bullet_2",
+            "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+            "rule_id": "review-offer-terms"
+          },
+          {
+            "item": "sms_1",
+            "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+            "rule_id": "review-offer-terms"
+          },
+          {
+            "item": "email_2",
+            "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+            "rule_id": "review-offer-terms"
+          }
+        ]
       },
       {
         "county_fips": "12103",
@@ -243,30 +285,37 @@
         "error_message": null,
         "facts": [
           {
-            "claim": "Median home value is $355,100 in Pinellas County, Florida",
-            "field": "median_home_value_usd",
-            "value": 355100,
-            "source": "U.S. Census Bureau ACS 2020-2024",
-            "status": "verified"
-          },
-          {
-            "claim": "48.91% of owner-occupied homes are owned free and clear",
+            "claim": "Owner-occupied homes owned free and clear in Pinellas County, Florida: 48.91% (official record)",
             "field": "free_and_clear_pct",
             "value": 48.91,
             "source": "U.S. Census Bureau ACS 2020-2024",
             "status": "verified"
           },
           {
-            "claim": "22.82% of owner-occupied households moved in before 2000",
-            "field": "owner_long_tenure_pct",
-            "value": 22.82,
+            "claim": "Housing vacancy rate in Pinellas County, Florida: 17.62% (official record)",
+            "field": "vacancy_pct",
+            "value": 17.62,
             "source": "U.S. Census Bureau ACS 2020-2024",
             "status": "verified"
           },
           {
-            "claim": "17.62% housing vacancy rate in Pinellas County, Florida",
-            "field": "vacancy_pct",
-            "value": 17.62,
+            "claim": "Median year homes were built in Pinellas County, Florida: 1977 (official record)",
+            "field": "median_year_built",
+            "value": 1977,
+            "source": "U.S. Census Bureau ACS 2020-2024",
+            "status": "verified"
+          },
+          {
+            "claim": "Tropical storm or hurricane events in Pinellas County, Florida, 2020-2024: 18 (official record)",
+            "field": "tropical_events",
+            "value": 18,
+            "source": "NOAA Storm Events 2020-2024",
+            "status": "verified"
+          },
+          {
+            "claim": "Owner households that moved in before 2000 in Pinellas County, Florida: 22.82% (official record)",
+            "field": "owner_long_tenure_pct",
+            "value": 22.82,
             "source": "U.S. Census Bureau ACS 2020-2024",
             "status": "verified"
           }
@@ -286,7 +335,7 @@
               "status": "approved",
               "rejection_reason": null,
               "question_index": 1,
-              "question": "How soon are you hoping to sell your property in Pinellas County, Florida?",
+              "question": "What's your timeline for selling this property\u2014are you looking to close within the next 30, 60, or 90 days, or do you have a different timeframe in mind?",
               "topic": "timeline",
               "why": "How soon they need to sell separates motivated sellers from browsers."
             },
@@ -294,7 +343,7 @@
               "status": "approved",
               "rejection_reason": null,
               "question_index": 2,
-              "question": "What is the overall condition of the home, and are there any major repairs needed?",
+              "question": "Could you describe the current condition of the home? For example, are there any repairs, updates, or maintenance issues you're aware of that would need to be addressed?",
               "topic": "property_condition",
               "why": "Repairs needed is the main reason to accept an as-is cash offer."
             },
@@ -302,7 +351,7 @@
               "status": "approved",
               "rejection_reason": null,
               "question_index": 3,
-              "question": "Is the property currently listed with a real estate agent or on the MLS?",
+              "question": "Is this property currently listed for sale with a real estate agent, or would this be an off-market, private sale?",
               "topic": "listed_with_agent",
               "why": "A property already listed on the MLS is usually not an off-market deal."
             },
@@ -310,7 +359,7 @@
               "status": "approved",
               "rejection_reason": null,
               "question_index": 4,
-              "question": "Are you the sole owner on the title, or are other co-owners part of the decision?",
+              "question": "Are you the sole owner of the property, or are there other owners on the title who would need to be involved in any sale decision?",
               "topic": "decision_maker",
               "why": "Only the owner on the title (or all owners) can sign."
             },
@@ -318,7 +367,7 @@
               "status": "approved",
               "rejection_reason": null,
               "question_index": 5,
-              "question": "What is your primary reason for selling right now (such as relocation, inheritance, or managing tenants)?",
+              "question": "What's your main reason for considering a sale at this time\u2014such as relocation, inheritance, maintenance concerns, or another factor?",
               "topic": "reason_for_selling",
               "why": "Inheritance, relocation, tired landlord or financial pressure predict a deal."
             }
@@ -328,76 +377,86 @@
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Sell Your Pinellas Home As-Is"
+                "text": "Sell Your Pinellas Home Fast"
               },
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "No Costly Repairs Needed"
+                "text": "Cash Offer \u2022 Any Condition"
               },
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Fair Cash Offer For Owners"
+                "text": "No Repairs or Commissions"
               },
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Skip Agent Fees & Delays"
+                "text": "Storm Damage? We Buy As-Is"
               },
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Sell On Your Own Timeline"
+                "text": "Close on Your Timeline"
+              },
+              {
+                "status": "approved",
+                "rejection_reason": null,
+                "text": "Local Pinellas Home Buyers"
               }
             ],
             "descriptions": [
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Request a straightforward as-is cash offer for your Pinellas home today."
+                "text": "Avoid costly repairs on older homes. We buy houses as-is in Pinellas County, Florida."
               },
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Skip costly repairs, cleanouts, and agent fees. Sell on your exact timeline."
+                "text": "Tired of maintenance and holding costs? Get a fair cash offer and close when you're ready."
               },
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Avoid holding costs and inspection delays with a direct local cash offer."
+                "text": "Storm wear, aging systems, deferred upkeep\u2014we handle it all. No agents, no fees."
+              },
+              {
+                "status": "regenerated",
+                "rejection_reason": null,
+                "text": "Sell your Pinellas property without fixing a thing. Local buyers, fast closings."
               }
             ]
           },
           "landing_page": {
             "status": "approved",
             "rejection_reason": null,
-            "headline": "Request a Straightforward As-Is Cash Offer in Pinellas County, Florida",
-            "subheadline": "Work directly with Example Home Buyers to sell on your timeline without listing.",
-            "cta_text": "Get My Property Review",
+            "headline": "Sell Your Pinellas County Home Fast\u2014As-Is, No Repairs, No Commissions",
+            "subheadline": "Local cash buyers ready to make you a fair offer on your property, no matter the condition or situation.",
+            "cta_text": "Get My Cash Offer Now",
             "bullet_points": [
-              "Sell 100% as-is \u2014 no repairs, cleaning, or staging required.",
-              "Skip expensive updates \u2014 avoid out-of-pocket costs on aging roofs or plumbing.",
-              "Zero agent commissions, hidden fees, or closing cost surprises.",
-              "Flexible closing timeline on your schedule (close on your preferred date).",
-              "Direct cash offer review with a dedicated Pinellas County, Florida specialist."
+              "Sell as-is\u2014no need to update aging roofs, plumbing, electrical, or storm-worn exteriors",
+              "Skip all real estate commissions and closing fees; keep more cash in your pocket",
+              "Close on your schedule\u2014whether you need to move quickly or need more time",
+              "No showings, no open houses, no lengthy agent listings\u2014just a straightforward cash sale",
+              "Local Pinellas County specialists who understand your market and your property's story"
             ],
-            "consent_disclosure": "By submitting this form, you agree to receive automated marketing calls and texts from Example Home Buyers at the number provided. Consent is not a condition of any purchase. Reply STOP to opt out."
+            "consent_disclosure": "By submitting this form, you consent to receive automated calls, texts, and emails from Example Home Buyers at the number and email provided, including by autodialer. Consent is not a condition of purchase. Reply STOP to opt out of text messages or click unsubscribe in emails. Message and data rates may apply."
           },
           "sms_messages": [
             {
               "status": "approved",
               "rejection_reason": null,
               "message_index": 1,
-              "text": "Example Home Buyers: Hi! We received your request for an as-is cash offer in Pinellas. When can we chat? Reply STOP to opt out.",
-              "char_count": 127
+              "text": "Hi! Example Home Buyers here. Sell your Pinellas home as-is, no repairs needed. Skip the contractor calls and get a fair cash offer fast. Reply STOP to opt out.",
+              "char_count": 160
             },
             {
               "status": "approved",
               "rejection_reason": null,
               "message_index": 2,
-              "text": "Example Home Buyers: Still looking to sell your Pinellas house as-is? Reply with your timeline! Reply STOP to opt out.",
-              "char_count": 118
+              "text": "Your home, your timeline. Example Home Buyers pays cash for homes in any condition\u2014no inspections, no surprises. Let's talk. Reply STOP to opt out.",
+              "char_count": 147
             }
           ],
           "email_followups": [
@@ -405,19 +464,40 @@
               "status": "approved",
               "rejection_reason": null,
               "email_index": 1,
-              "subject": "Your as-is property review for Pinellas County, Florida",
-              "body": "Hello,\n\nThank you for requesting an as-is review for your Pinellas property with Example Home Buyers in Pinellas County, Florida.\n\nWe specialize in straightforward as-is home purchases across Pinellas:\n\u2022 100% As-Is: No out-of-pocket repairs or cleaning required.\n\u2022 Zero Commissions: No 6% agent fees or hidden closing deductions.\n\u2022 Certainty & Timeline: Close on your preferred schedule.\n\nReply directly to this email with a convenient time for a brief 5-minute\ncall so we can review your property details and prepare your cash offer.\n\nBest regards,\nExample Home Buyers"
+              "subject": "Skip the Repairs\u2014Sell Your Pinellas Home As-Is to Example Home Buyers",
+              "body": "Hello,\n\nSelling a home often means facing a long list of repairs and contractor estimates. That process can feel overwhelming\u2014especially if your home has deferred maintenance, roof concerns, or storm-related wear.\n\nExample Home Buyers is here to change that. We buy homes in Pinellas County exactly as they are. No repair requirements. No inspection contingencies. No contractor headaches.\n\nWhether your home needs cosmetic updates or major work, we evaluate it fairly and make a straightforward cash offer. You keep your time, your money, and your peace of mind.\n\nIf you're ready to explore a simpler path to selling, we'd welcome a conversation\u2014no obligation.\n\nBest regards,\nExample Home Buyers"
             },
             {
               "status": "approved",
               "rejection_reason": null,
               "email_index": 2,
-              "subject": "Skip repair costs and delays on your Pinellas home (Example Home Buyers)",
-              "body": "Hello,\n\nWe wanted to follow up on your recent cash offer inquiry with Example Home Buyers\nfor Pinellas County, Florida.\n\nIf you want to sell without retail open houses, bank financing delays,\nor spending money on deferred repairs, we are ready to help.\n\nThere is zero obligation. Reply here or share the best number to connect.\n\nBest regards,\nExample Home Buyers"
+              "subject": "Certainty & Cash: Sell Without Fees, Delays, or Holding Costs",
+              "body": "Hello,\n\nOne of the most expensive parts of selling a home isn't always the repairs\u2014it's the uncertainty. Property taxes accumulate. Insurance stays in force. Closing timelines drag on. And agent commissions eat into your proceeds.\n\nExample Home Buyers removes that burden. When you sell to us:\n\n\u2022 You receive a cash offer with no fees or commissions\n\u2022 No holding costs while your home sits on the market\n\u2022 A transparent, predictable closing timeline\n\u2022 Money in hand without the stress\n\nWe've helped homeowners across Pinellas County move forward on their own terms. Whether you're managing a family property, handling an inheritance, or simply ready for change, we're here to make it straightforward.\n\nLet's explore what a direct cash sale could mean for you.\n\nSincerely,\nExample Home Buyers"
             }
           ]
         },
-        "needs_human_review": []
+        "needs_human_review": [
+          {
+            "item": "headline_3",
+            "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+            "rule_id": "review-offer-terms"
+          },
+          {
+            "item": "description_3",
+            "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+            "rule_id": "review-offer-terms"
+          },
+          {
+            "item": "lp_headline",
+            "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+            "rule_id": "review-offer-terms"
+          },
+          {
+            "item": "email_2",
+            "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+            "rule_id": "review-offer-terms"
+          }
+        ]
       },
       {
         "county_fips": "17031",
@@ -427,28 +507,35 @@
         "error_message": null,
         "facts": [
           {
-            "claim": "Median home value is $324,500 in Cook County, Illinois",
-            "field": "median_home_value_usd",
-            "value": 324500,
-            "source": "U.S. Census Bureau ACS 2020-2024",
-            "status": "verified"
-          },
-          {
-            "claim": "37.61% of owner-occupied homes are owned free and clear",
+            "claim": "Owner-occupied homes owned free and clear in Cook County, Illinois: 37.61% (official record)",
             "field": "free_and_clear_pct",
             "value": 37.61,
             "source": "U.S. Census Bureau ACS 2020-2024",
             "status": "verified"
           },
           {
-            "claim": "31.24% of owner-occupied households moved in before 2000",
+            "claim": "Median year homes were built in Cook County, Illinois: 1961 (official record)",
+            "field": "median_year_built",
+            "value": 1961,
+            "source": "U.S. Census Bureau ACS 2020-2024",
+            "status": "verified"
+          },
+          {
+            "claim": "Owner households that moved in before 2000 in Cook County, Illinois: 31.24% (official record)",
             "field": "owner_long_tenure_pct",
             "value": 31.24,
             "source": "U.S. Census Bureau ACS 2020-2024",
             "status": "verified"
           },
           {
-            "claim": "7.74% housing vacancy rate in Cook County, Illinois",
+            "claim": "Hail reports of 1 inch or larger in Cook County, Illinois, 2020-2024: 94 (official record)",
+            "field": "hail_reports_1in",
+            "value": 94,
+            "source": "NOAA Storm Events 2020-2024",
+            "status": "verified"
+          },
+          {
+            "claim": "Housing vacancy rate in Cook County, Illinois: 7.74% (official record)",
             "field": "vacancy_pct",
             "value": 7.74,
             "source": "U.S. Census Bureau ACS 2020-2024",
@@ -470,7 +557,7 @@
               "status": "approved",
               "rejection_reason": null,
               "question_index": 1,
-              "question": "How soon are you hoping to sell your property in Cook County, Illinois?",
+              "question": "What's your ideal timeline for selling your home\u2014are you looking to close within the next 30 days, 60 days, or do you have a longer timeframe in mind?",
               "topic": "timeline",
               "why": "How soon they need to sell separates motivated sellers from browsers."
             },
@@ -478,7 +565,7 @@
               "status": "approved",
               "rejection_reason": null,
               "question_index": 2,
-              "question": "What is the overall condition of the home, and are there any major repairs needed?",
+              "question": "In terms of condition, are there any repairs, updates, or issues with the property that would need to be addressed before listing it traditionally on the market?",
               "topic": "property_condition",
               "why": "Repairs needed is the main reason to accept an as-is cash offer."
             },
@@ -486,7 +573,7 @@
               "status": "approved",
               "rejection_reason": null,
               "question_index": 3,
-              "question": "Is the property currently listed with a real estate agent or on the MLS?",
+              "question": "Is your home currently listed for sale with a real estate agent, or would this be an off-market, private sale?",
               "topic": "listed_with_agent",
               "why": "A property already listed on the MLS is usually not an off-market deal."
             },
@@ -494,7 +581,7 @@
               "status": "approved",
               "rejection_reason": null,
               "question_index": 4,
-              "question": "Are you the sole owner on the title, or are other co-owners part of the decision?",
+              "question": "Are you the sole owner of the property, or are there other co-owners on the title who would need to be part of the sale decision?",
               "topic": "decision_maker",
               "why": "Only the owner on the title (or all owners) can sign."
             },
@@ -502,7 +589,7 @@
               "status": "approved",
               "rejection_reason": null,
               "question_index": 5,
-              "question": "What is your primary reason for selling right now (such as relocation, inheritance, or managing tenants)?",
+              "question": "What's motivating you to sell at this time\u2014are you relocating, dealing with an inheritance, managing a rental property, or facing another life circumstance?",
               "topic": "reason_for_selling",
               "why": "Inheritance, relocation, tired landlord or financial pressure predict a deal."
             }
@@ -512,76 +599,86 @@
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Sell Your Cook Home As-Is"
+                "text": "Sell Your Cook County Home"
               },
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "No Costly Repairs Needed"
+                "text": "No Repairs \u2022 Cash Offer"
               },
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Fair Cash Offer For Owners"
+                "text": "Skip the Contractor Hassle"
               },
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Skip Agent Fees & Delays"
+                "text": "Sell As-Is in Cook County"
               },
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Sell On Your Own Timeline"
+                "text": "Fast Cash for Your Property"
+              },
+              {
+                "status": "approved",
+                "rejection_reason": null,
+                "text": "Local Home Buyers \u2022 No Fees"
               }
             ],
             "descriptions": [
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Request a straightforward as-is cash offer for your Cook home today."
+                "text": "Aging roof or plumbing? Sell as-is. No repairs, no agent commissions. Local cash offer."
               },
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Skip costly repairs, cleanouts, and agent fees. Sell on your exact timeline."
+                "text": "Tired of storm damage repairs and upkeep costs? We buy Cook County homes in any condition."
               },
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Avoid holding costs and inspection delays with a direct local cash offer."
+                "text": "Avoid costly updates on older systems. Close on your timeline. Zero commissions or fees."
+              },
+              {
+                "status": "regenerated",
+                "rejection_reason": null,
+                "text": "Inherited or vacant property? Get a fair cash offer and move forward fast."
               }
             ]
           },
           "landing_page": {
             "status": "approved",
             "rejection_reason": null,
-            "headline": "Request a Straightforward As-Is Cash Offer in Cook County, Illinois",
-            "subheadline": "Work directly with Example Home Buyers to sell on your timeline without listing.",
-            "cta_text": "Get My Property Review",
+            "headline": "Sell Your Cook County Home As-Is \u2013 Fast Cash, No Repairs Required",
+            "subheadline": "Skip the stress of costly updates on older homes and storm-damaged roofs. We buy properties in any condition and close on your schedule.",
+            "cta_text": "Get My Cash Offer Now",
             "bullet_points": [
-              "Sell 100% as-is \u2014 no repairs, cleaning, or staging required.",
-              "Skip expensive updates \u2014 avoid out-of-pocket costs on aging roofs or plumbing.",
-              "Zero agent commissions, hidden fees, or closing cost surprises.",
-              "Flexible closing timeline on your schedule (close on your preferred date).",
-              "Direct cash offer review with a dedicated Cook County, Illinois specialist."
+              "Sell as-is \u2013 no need to fix outdated electrical, plumbing, or aging roofs",
+              "Skip contractor delays and avoid the expense of storm damage repairs",
+              "Zero agent commissions or hidden fees \u2013 keep more money in your pocket",
+              "Close on your timeline, whether you need to move quickly or need more time",
+              "Local Cook County specialists who understand your market and your situation"
             ],
-            "consent_disclosure": "By submitting this form, you agree to receive automated marketing calls and texts from Example Home Buyers at the number provided. Consent is not a condition of any purchase. Reply STOP to opt out."
+            "consent_disclosure": "By submitting this form, you consent to receive automated calls, texts, and emails from Example Home Buyers at the number and address provided, including by autodialer. Consent is not a condition of any purchase or sale. Reply STOP to opt out of text messages at any time. Message and data rates may apply."
           },
           "sms_messages": [
             {
               "status": "approved",
               "rejection_reason": null,
               "message_index": 1,
-              "text": "Example Home Buyers: Hi! We received your request for an as-is cash offer in Cook. When can we chat? Reply STOP to opt out.",
-              "char_count": 123
+              "text": "Hi! Example Home Buyers here. Sell your Cook County home as-is\u2014no repairs needed, no contractor hassles. Fast, fair offer. Reply STOP to opt out.",
+              "char_count": 145
             },
             {
               "status": "approved",
               "rejection_reason": null,
               "message_index": 2,
-              "text": "Example Home Buyers: Still looking to sell your Cook house as-is? Reply with your timeline! Reply STOP to opt out.",
-              "char_count": 114
+              "text": "Example Home Buyers: Ready to move on from your home? Skip inspections & repairs. Direct cash sale. No strings. Reply STOP to opt out.",
+              "char_count": 134
             }
           ],
           "email_followups": [
@@ -589,23 +686,49 @@
               "status": "approved",
               "rejection_reason": null,
               "email_index": 1,
-              "subject": "Your as-is property review for Cook County, Illinois",
-              "body": "Hello,\n\nThank you for requesting an as-is review for your Cook property with Example Home Buyers in Cook County, Illinois.\n\nWe specialize in straightforward as-is home purchases across Cook:\n\u2022 100% As-Is: No out-of-pocket repairs or cleaning required.\n\u2022 Zero Commissions: No 6% agent fees or hidden closing deductions.\n\u2022 Certainty & Timeline: Close on your preferred schedule.\n\nReply directly to this email with a convenient time for a brief 5-minute\ncall so we can review your property details and prepare your cash offer.\n\nBest regards,\nExample Home Buyers"
+              "subject": "Sell Your Home As-Is\u2014No Repairs, No Stress",
+              "body": "Hello,\n\nIf your home needs work\u2014a roof issue, foundation concern, storm damage, or just years of deferred maintenance\u2014you're not alone. Many homeowners in Cook County face the same decision: invest thousands in repairs, or sell as-is to someone who will.\n\nThat's where we come in.\n\nExample Home Buyers purchases homes in any condition. No inspections. No contractor estimates. No surprises at closing. You sell the home exactly as it stands today.\n\nThis means:\n- Skip costly repair bids and contractor timelines\n- Avoid the stress of showing a home mid-renovation\n- Sell quickly and move forward with confidence\n\nWe'd like to discuss your home and see if a direct, as-is sale makes sense for your situation.\n\nBest regards,\nExample Home Buyers\n\nTo opt out of future communications, please reply to this email with \"STOP.\""
             },
             {
               "status": "approved",
               "rejection_reason": null,
               "email_index": 2,
-              "subject": "Skip repair costs and delays on your Cook home (Example Home Buyers)",
-              "body": "Hello,\n\nWe wanted to follow up on your recent cash offer inquiry with Example Home Buyers\nfor Cook County, Illinois.\n\nIf you want to sell without retail open houses, bank financing delays,\nor spending money on deferred repairs, we are ready to help.\n\nThere is zero obligation. Reply here or share the best number to connect.\n\nBest regards,\nExample Home Buyers"
+              "subject": "No Fees. No Holding Costs. Certainty at Closing.",
+              "body": "Hello,\n\nSelling a home traditionally means juggling agent commissions, property taxes while it sits, insurance, and uncertainty about when\u2014or if\u2014you'll actually close.\n\nThat's expensive and exhausting.\n\nExample Home Buyers eliminates those burdens:\n- Direct purchase means no agent commissions\n- Transparent pricing with no hidden fees\n- No property taxes or insurance mounting while you wait\n- A clear closing timeline you can count on\n\nIf you own your home free and clear, or if you're carrying a loan and simply want to move on, we can help. Our offer reflects your home's true market value\u2014and you keep every dollar.\n\nLet's talk about how a direct sale can give you financial certainty and peace of mind.\n\nBest regards,\nExample Home Buyers\n\nTo opt out of future communications, please reply to this email with \"STOP.\""
             }
           ]
         },
-        "needs_human_review": []
+        "needs_human_review": [
+          {
+            "item": "headline_6",
+            "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+            "rule_id": "review-offer-terms"
+          },
+          {
+            "item": "description_1",
+            "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+            "rule_id": "review-offer-terms"
+          },
+          {
+            "item": "description_3",
+            "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+            "rule_id": "review-offer-terms"
+          },
+          {
+            "item": "lp_bullet_3",
+            "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+            "rule_id": "review-offer-terms"
+          },
+          {
+            "item": "email_2",
+            "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+            "rule_id": "review-offer-terms"
+          }
+        ]
       }
     ],
     "recommended_county_fips": "48113",
-    "summary": "Dallas County, TX (FIPS 48113) is the recommended launch county. Dallas clears the auction math with a green unit-economics verdict\u2014its worst-case CPL stays comfortably below the lead bid with healthy CPC headroom\u2014backed by high hail and wind exposure plus substantial long-tenure equity. By contrast, Cook County, IL (FIPS 17031) fails the auction math with a red verdict where expected CPL does not close below the target bid. Pinellas County (12103) ranks second with strong tropical storm and free-and-clear equity signals, though its auction margin is tighter."
+    "summary": "Dallas County, Texas (FIPS 48113): GREEN, CPL $20.00 to $80.00 against a $125.00 bid; max viable CPC $6.25.\nPinellas County, Florida (FIPS 12103): YELLOW, CPL $45.00 to $150.00 against a $125.00 bid; max viable CPC $7.50.\nCook County, Illinois (FIPS 17031): RED, CPL $137.50 to $300.00 against a $125.00 bid; max viable CPC $6.25.\nRecommended for launch: Dallas County, Texas. The model proposed it and code accepted it: the county ran successfully and its verdict is not red."
   },
   "campaigns": [
     {
@@ -616,42 +739,42 @@
       "error_message": null,
       "facts": [
         {
-          "claim": "Median home value is $350,000 in Dallas County, Texas",
-          "field": "median_home_value_usd",
-          "value": 303000,
-          "source": "U.S. Census Bureau ACS 2020-2024",
-          "status": "corrected"
-        },
-        {
-          "claim": "42.69% of owner-occupied homes are owned free and clear",
+          "claim": "Owner-occupied homes owned free and clear in Dallas County, Texas: 42.69% (official record)",
           "field": "free_and_clear_pct",
           "value": 42.69,
           "source": "U.S. Census Bureau ACS 2020-2024",
           "status": "verified"
         },
         {
-          "claim": "26.6% of owner-occupied households moved in before 2000",
+          "claim": "Housing vacancy rate in Dallas County, Texas: 7.72% (official record)",
+          "field": "vacancy_pct",
+          "value": 7.72,
+          "source": "U.S. Census Bureau ACS 2020-2024",
+          "status": "verified"
+        },
+        {
+          "claim": "Median year homes were built in Dallas County, Texas: 1983 (official record)",
+          "field": "median_year_built",
+          "value": 1983,
+          "source": "U.S. Census Bureau ACS 2020-2024",
+          "status": "verified"
+        },
+        {
+          "claim": "Owner households that moved in before 2000 in Dallas County, Texas: 26.6% (official record)",
           "field": "owner_long_tenure_pct",
           "value": 26.6,
           "source": "U.S. Census Bureau ACS 2020-2024",
           "status": "verified"
         },
         {
-          "claim": "7.72% housing vacancy rate in Dallas County, Texas",
-          "field": "vacancy_pct",
-          "value": 7.72,
-          "source": "U.S. Census Bureau ACS 2020-2024",
+          "claim": "Hail reports of 1 inch or larger in Dallas County, Texas, 2020-2024: 102 (official record)",
+          "field": "hail_reports_1in",
+          "value": 102,
+          "source": "NOAA Storm Events 2020-2024",
           "status": "verified"
         }
       ],
-      "corrections": [
-        {
-          "field": "median_home_value_usd",
-          "llm_value": 350000,
-          "source_value": 303000,
-          "reason": "Corrected from 350000 to source value 303000."
-        }
-      ],
+      "corrections": [],
       "unit_economics": {
         "bid_per_lead_usd": 125.0,
         "cpl_best_usd": 20.0,
@@ -666,7 +789,7 @@
             "status": "approved",
             "rejection_reason": null,
             "question_index": 1,
-            "question": "How soon are you hoping to sell your property in Dallas County, Texas?",
+            "question": "What's your ideal timeline for selling your home\u2014are you looking to close within the next 30 days, 60 days, or do you have more flexibility?",
             "topic": "timeline",
             "why": "How soon they need to sell separates motivated sellers from browsers."
           },
@@ -674,7 +797,7 @@
             "status": "approved",
             "rejection_reason": null,
             "question_index": 2,
-            "question": "What is the overall condition of the home, and are there any major repairs needed?",
+            "question": "Could you describe the current condition of your home\u2014are there any major repairs, renovations, or updates that would need to be done before selling?",
             "topic": "property_condition",
             "why": "Repairs needed is the main reason to accept an as-is cash offer."
           },
@@ -682,7 +805,7 @@
             "status": "approved",
             "rejection_reason": null,
             "question_index": 3,
-            "question": "Is the property currently listed with a real estate agent or on the MLS?",
+            "question": "Is your home currently listed with a real estate agent on the MLS, or are you exploring off-market options?",
             "topic": "listed_with_agent",
             "why": "A property already listed on the MLS is usually not an off-market deal."
           },
@@ -690,7 +813,7 @@
             "status": "approved",
             "rejection_reason": null,
             "question_index": 4,
-            "question": "Are you the sole owner on the title, or are other co-owners part of the decision?",
+            "question": "Are you the sole owner of the property, or are there other owners on the title who would need to be part of the sale decision?",
             "topic": "decision_maker",
             "why": "Only the owner on the title (or all owners) can sign."
           },
@@ -698,7 +821,7 @@
             "status": "approved",
             "rejection_reason": null,
             "question_index": 5,
-            "question": "What is your primary reason for selling right now (such as relocation, inheritance, or managing tenants)?",
+            "question": "What's motivating you to sell at this time\u2014is it a relocation, inheritance, rental property management, financial reasons, or something else?",
             "topic": "reason_for_selling",
             "why": "Inheritance, relocation, tired landlord or financial pressure predict a deal."
           }
@@ -713,71 +836,81 @@
             {
               "status": "approved",
               "rejection_reason": null,
-              "text": "No Costly Repairs Needed"
+              "text": "Skip Repairs\u2014Cash Offer Fast"
             },
             {
               "status": "approved",
               "rejection_reason": null,
-              "text": "Fair Cash Offer For Owners"
+              "text": "Dallas Home Buyers \u2013 No Fees"
+            },
+            {
+              "status": "regenerated",
+              "rejection_reason": null,
+              "text": "Skip Updates & Sell As-Is"
             },
             {
               "status": "approved",
               "rejection_reason": null,
-              "text": "Skip Agent Fees & Delays"
+              "text": "Storm Damage? We Buy As-Is"
             },
             {
               "status": "approved",
               "rejection_reason": null,
-              "text": "Sell On Your Own Timeline"
+              "text": "Close on Your Timeline\u2014Cash"
             }
           ],
           "descriptions": [
             {
               "status": "approved",
               "rejection_reason": null,
-              "text": "Request a straightforward as-is cash offer for your Dallas home today."
+              "text": "Own an older Dallas home? Skip the roof, plumbing, & electrical fixes. Get a cash offer."
             },
             {
               "status": "approved",
               "rejection_reason": null,
-              "text": "Skip costly repairs, cleanouts, and agent fees. Sell on your exact timeline."
+              "text": "Hail damage wearing you down? Sell as-is & avoid contractor stress. Local Dallas buyers."
             },
             {
               "status": "approved",
               "rejection_reason": null,
-              "text": "Avoid holding costs and inspection delays with a direct local cash offer."
+              "text": "Tired of vacancy costs & property taxes? We buy houses fast in any condition\u2014zero fees."
+            },
+            {
+              "status": "regenerated",
+              "rejection_reason": null,
+              "text": "No agent commissions. No repairs. Close on your schedule. Cash for your Dallas home."
             }
           ]
         },
         "landing_page": {
           "status": "approved",
           "rejection_reason": null,
-          "headline": "Request a Straightforward As-Is Cash Offer in Dallas County, Texas",
-          "subheadline": "Work directly with Example Home Buyers to sell on your timeline without listing.",
-          "cta_text": "Get My Property Review",
+          "headline": "Sell Your Dallas County Home As-Is\u2014Fast Cash, Zero Repairs",
+          "subheadline": "Own an older or storm-worn property? Skip the contractor headaches, avoid costly updates, and close on your schedule with a local cash buyer.",
+          "cta_text": "Get My Cash Offer Now",
           "bullet_points": [
-            "Sell 100% as-is \u2014 no repairs, cleaning, or staging required.",
-            "Skip expensive updates \u2014 avoid out-of-pocket costs on aging roofs or plumbing.",
-            "Zero agent commissions, hidden fees, or closing cost surprises.",
-            "Flexible closing timeline on your schedule (close on your preferred date).",
-            "Direct cash offer review with a dedicated Dallas County, Texas specialist."
+            "We buy as-is\u2014no need to fix roofs, plumbing, electrical, or storm damage before selling",
+            "Zero real estate agent commissions or hidden fees\u2014you keep more of your equity",
+            "Close on your timeline, whether you need to move quickly or need a few extra weeks",
+            "Skip months of contractor repairs on aging systems\u2014sell your home in its current condition",
+            "Local Dallas County specialists who understand older homes and storm-related wear"
           ],
-          "consent_disclosure": "By submitting this form, you agree to receive automated marketing calls and texts from Example Home Buyers at the number provided. Consent is not a condition of any purchase. Reply STOP to opt out."
+          "consent_disclosure": "By submitting this form, you consent to receive automated calls, texts, and emails from Example Home Buyers at the number and address provided, including by autodialer. Consent is not a condition of purchase. Reply STOP to opt out of text messages or click unsubscribe in emails. Message and data rates may apply."
         },
         "sms_messages": [
           {
             "status": "approved",
             "rejection_reason": null,
             "message_index": 1,
-            "text": "Example Home Buyers: Hi! We received your request for an as-is cash offer in Dallas. When can we chat? Reply STOP to opt out.",
-            "char_count": 125
+            "text": "Hi! Example Home Buyers here. Sell your Dallas home as-is\u2014no repairs, no contractors, no agent fees. Get a fair cash offer today. Reply STOP to opt out.",
+            "char_count": 152
           },
           {
             "status": "approved",
             "rejection_reason": null,
             "message_index": 2,
-            "text": "Example Home Buyers: Still looking to sell your Dallas house as-is? Reply with your timeline! Reply STOP to opt out.",
-            "char_count": 116
+            "text": "Example Home Buyers: Skip the stress. We buy homes as-is in Dallas County. No inspections, no appraisals, no waiting. Let's talk. Reply STOP to opt out.",
+            "char_count": 152
           }
         ],
         "email_followups": [
@@ -785,19 +918,50 @@
             "status": "approved",
             "rejection_reason": null,
             "email_index": 1,
-            "subject": "Your as-is property review for Dallas County, Texas",
-            "body": "Hello,\n\nThank you for requesting an as-is review for your Dallas property with Example Home Buyers in Dallas County, Texas.\n\nWe specialize in straightforward as-is home purchases across Dallas:\n\u2022 100% As-Is: No out-of-pocket repairs or cleaning required.\n\u2022 Zero Commissions: No 6% agent fees or hidden closing deductions.\n\u2022 Certainty & Timeline: Close on your preferred schedule.\n\nReply directly to this email with a convenient time for a brief 5-minute\ncall so we can review your property details and prepare your cash offer.\n\nBest regards,\nExample Home Buyers"
+            "subject": "Sell Your Dallas Home As-Is\u2014No Repair Headaches",
+            "body": "Hello,\n\nWe know that homes in Dallas County often carry the weight of deferred maintenance, roof concerns, or foundation issues that feel overwhelming to address. That's exactly why homeowners like you turn to us.\n\nExample Home Buyers specializes in purchasing homes as-is\u2014meaning you don't pay for inspections, contractors, or costly repairs before sale. No surprises, no negotiation over repair estimates, no months waiting for work to be completed.\n\nWhether your home needs attention to the roof, foundation, electrical systems, or cosmetic updates, we're ready to make a straightforward offer based on the home's current condition.\n\nLet's schedule a brief conversation about your home and timeline. There's no obligation, and we respect your privacy completely.\n\nTo learn more, reply to this email or reach out at your earliest convenience.\n\nBest regards,\nExample Home Buyers\nDallas County, Texas"
           },
           {
             "status": "approved",
             "rejection_reason": null,
             "email_index": 2,
-            "subject": "Skip repair costs and delays on your Dallas home (Example Home Buyers)",
-            "body": "Hello,\n\nWe wanted to follow up on your recent cash offer inquiry with Example Home Buyers\nfor Dallas County, Texas.\n\nIf you want to sell without retail open houses, bank financing delays,\nor spending money on deferred repairs, we are ready to help.\n\nThere is zero obligation. Reply here or share the best number to connect.\n\nBest regards,\nExample Home Buyers"
+            "subject": "Financial Certainty\u2014Sell Without Fees or Holding Costs",
+            "body": "Hello,\n\nOne of the biggest concerns homeowners share with us is the hidden drain of holding costs: property taxes, insurance, and maintenance on a home you no longer want to manage. Add agent commissions and closing delays, and the burden becomes real.\n\nExample Home Buyers eliminates that burden entirely. When you sell to us:\n\n\u2022 No agent commissions or realtor fees\n\u2022 No appraisals, inspections, or contingencies\n\u2022 No months of uncertainty about your sale\n\u2022 You avoid ongoing property taxes and insurance expenses during a prolonged listing\n\nWe handle everything directly with you, and our offer reflects a fair price for your home in its current condition. The result is financial clarity and peace of mind.\n\nIf you're carrying a vacant home, managing an inherited property, or simply ready to move forward without stress, we'd welcome the opportunity to discuss how we can help.\n\nPlease reply to this email, and we'll connect at a time that works for you.\n\nWith respect,\nExample Home Buyers\nDallas County, Texas"
           }
         ]
       },
-      "needs_human_review": []
+      "needs_human_review": [
+        {
+          "item": "headline_3",
+          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+          "rule_id": "review-offer-terms"
+        },
+        {
+          "item": "description_3",
+          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+          "rule_id": "review-offer-terms"
+        },
+        {
+          "item": "description_4",
+          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+          "rule_id": "review-offer-terms"
+        },
+        {
+          "item": "lp_bullet_2",
+          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+          "rule_id": "review-offer-terms"
+        },
+        {
+          "item": "sms_1",
+          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+          "rule_id": "review-offer-terms"
+        },
+        {
+          "item": "email_2",
+          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+          "rule_id": "review-offer-terms"
+        }
+      ]
     },
     {
       "county_fips": "12103",
@@ -807,30 +971,37 @@
       "error_message": null,
       "facts": [
         {
-          "claim": "Median home value is $355,100 in Pinellas County, Florida",
-          "field": "median_home_value_usd",
-          "value": 355100,
-          "source": "U.S. Census Bureau ACS 2020-2024",
-          "status": "verified"
-        },
-        {
-          "claim": "48.91% of owner-occupied homes are owned free and clear",
+          "claim": "Owner-occupied homes owned free and clear in Pinellas County, Florida: 48.91% (official record)",
           "field": "free_and_clear_pct",
           "value": 48.91,
           "source": "U.S. Census Bureau ACS 2020-2024",
           "status": "verified"
         },
         {
-          "claim": "22.82% of owner-occupied households moved in before 2000",
-          "field": "owner_long_tenure_pct",
-          "value": 22.82,
+          "claim": "Housing vacancy rate in Pinellas County, Florida: 17.62% (official record)",
+          "field": "vacancy_pct",
+          "value": 17.62,
           "source": "U.S. Census Bureau ACS 2020-2024",
           "status": "verified"
         },
         {
-          "claim": "17.62% housing vacancy rate in Pinellas County, Florida",
-          "field": "vacancy_pct",
-          "value": 17.62,
+          "claim": "Median year homes were built in Pinellas County, Florida: 1977 (official record)",
+          "field": "median_year_built",
+          "value": 1977,
+          "source": "U.S. Census Bureau ACS 2020-2024",
+          "status": "verified"
+        },
+        {
+          "claim": "Tropical storm or hurricane events in Pinellas County, Florida, 2020-2024: 18 (official record)",
+          "field": "tropical_events",
+          "value": 18,
+          "source": "NOAA Storm Events 2020-2024",
+          "status": "verified"
+        },
+        {
+          "claim": "Owner households that moved in before 2000 in Pinellas County, Florida: 22.82% (official record)",
+          "field": "owner_long_tenure_pct",
+          "value": 22.82,
           "source": "U.S. Census Bureau ACS 2020-2024",
           "status": "verified"
         }
@@ -850,7 +1021,7 @@
             "status": "approved",
             "rejection_reason": null,
             "question_index": 1,
-            "question": "How soon are you hoping to sell your property in Pinellas County, Florida?",
+            "question": "What's your timeline for selling this property\u2014are you looking to close within the next 30, 60, or 90 days, or do you have a different timeframe in mind?",
             "topic": "timeline",
             "why": "How soon they need to sell separates motivated sellers from browsers."
           },
@@ -858,7 +1029,7 @@
             "status": "approved",
             "rejection_reason": null,
             "question_index": 2,
-            "question": "What is the overall condition of the home, and are there any major repairs needed?",
+            "question": "Could you describe the current condition of the home? For example, are there any repairs, updates, or maintenance issues you're aware of that would need to be addressed?",
             "topic": "property_condition",
             "why": "Repairs needed is the main reason to accept an as-is cash offer."
           },
@@ -866,7 +1037,7 @@
             "status": "approved",
             "rejection_reason": null,
             "question_index": 3,
-            "question": "Is the property currently listed with a real estate agent or on the MLS?",
+            "question": "Is this property currently listed for sale with a real estate agent, or would this be an off-market, private sale?",
             "topic": "listed_with_agent",
             "why": "A property already listed on the MLS is usually not an off-market deal."
           },
@@ -874,7 +1045,7 @@
             "status": "approved",
             "rejection_reason": null,
             "question_index": 4,
-            "question": "Are you the sole owner on the title, or are other co-owners part of the decision?",
+            "question": "Are you the sole owner of the property, or are there other owners on the title who would need to be involved in any sale decision?",
             "topic": "decision_maker",
             "why": "Only the owner on the title (or all owners) can sign."
           },
@@ -882,7 +1053,7 @@
             "status": "approved",
             "rejection_reason": null,
             "question_index": 5,
-            "question": "What is your primary reason for selling right now (such as relocation, inheritance, or managing tenants)?",
+            "question": "What's your main reason for considering a sale at this time\u2014such as relocation, inheritance, maintenance concerns, or another factor?",
             "topic": "reason_for_selling",
             "why": "Inheritance, relocation, tired landlord or financial pressure predict a deal."
           }
@@ -892,76 +1063,86 @@
             {
               "status": "approved",
               "rejection_reason": null,
-              "text": "Sell Your Pinellas Home As-Is"
+              "text": "Sell Your Pinellas Home Fast"
             },
             {
               "status": "approved",
               "rejection_reason": null,
-              "text": "No Costly Repairs Needed"
+              "text": "Cash Offer \u2022 Any Condition"
             },
             {
               "status": "approved",
               "rejection_reason": null,
-              "text": "Fair Cash Offer For Owners"
+              "text": "No Repairs or Commissions"
             },
             {
               "status": "approved",
               "rejection_reason": null,
-              "text": "Skip Agent Fees & Delays"
+              "text": "Storm Damage? We Buy As-Is"
             },
             {
               "status": "approved",
               "rejection_reason": null,
-              "text": "Sell On Your Own Timeline"
+              "text": "Close on Your Timeline"
+            },
+            {
+              "status": "approved",
+              "rejection_reason": null,
+              "text": "Local Pinellas Home Buyers"
             }
           ],
           "descriptions": [
             {
               "status": "approved",
               "rejection_reason": null,
-              "text": "Request a straightforward as-is cash offer for your Pinellas home today."
+              "text": "Avoid costly repairs on older homes. We buy houses as-is in Pinellas County, Florida."
             },
             {
               "status": "approved",
               "rejection_reason": null,
-              "text": "Skip costly repairs, cleanouts, and agent fees. Sell on your exact timeline."
+              "text": "Tired of maintenance and holding costs? Get a fair cash offer and close when you're ready."
             },
             {
               "status": "approved",
               "rejection_reason": null,
-              "text": "Avoid holding costs and inspection delays with a direct local cash offer."
+              "text": "Storm wear, aging systems, deferred upkeep\u2014we handle it all. No agents, no fees."
+            },
+            {
+              "status": "regenerated",
+              "rejection_reason": null,
+              "text": "Sell your Pinellas property without fixing a thing. Local buyers, fast closings."
             }
           ]
         },
         "landing_page": {
           "status": "approved",
           "rejection_reason": null,
-          "headline": "Request a Straightforward As-Is Cash Offer in Pinellas County, Florida",
-          "subheadline": "Work directly with Example Home Buyers to sell on your timeline without listing.",
-          "cta_text": "Get My Property Review",
+          "headline": "Sell Your Pinellas County Home Fast\u2014As-Is, No Repairs, No Commissions",
+          "subheadline": "Local cash buyers ready to make you a fair offer on your property, no matter the condition or situation.",
+          "cta_text": "Get My Cash Offer Now",
           "bullet_points": [
-            "Sell 100% as-is \u2014 no repairs, cleaning, or staging required.",
-            "Skip expensive updates \u2014 avoid out-of-pocket costs on aging roofs or plumbing.",
-            "Zero agent commissions, hidden fees, or closing cost surprises.",
-            "Flexible closing timeline on your schedule (close on your preferred date).",
-            "Direct cash offer review with a dedicated Pinellas County, Florida specialist."
+            "Sell as-is\u2014no need to update aging roofs, plumbing, electrical, or storm-worn exteriors",
+            "Skip all real estate commissions and closing fees; keep more cash in your pocket",
+            "Close on your schedule\u2014whether you need to move quickly or need more time",
+            "No showings, no open houses, no lengthy agent listings\u2014just a straightforward cash sale",
+            "Local Pinellas County specialists who understand your market and your property's story"
           ],
-          "consent_disclosure": "By submitting this form, you agree to receive automated marketing calls and texts from Example Home Buyers at the number provided. Consent is not a condition of any purchase. Reply STOP to opt out."
+          "consent_disclosure": "By submitting this form, you consent to receive automated calls, texts, and emails from Example Home Buyers at the number and email provided, including by autodialer. Consent is not a condition of purchase. Reply STOP to opt out of text messages or click unsubscribe in emails. Message and data rates may apply."
         },
         "sms_messages": [
           {
             "status": "approved",
             "rejection_reason": null,
             "message_index": 1,
-            "text": "Example Home Buyers: Hi! We received your request for an as-is cash offer in Pinellas. When can we chat? Reply STOP to opt out.",
-            "char_count": 127
+            "text": "Hi! Example Home Buyers here. Sell your Pinellas home as-is, no repairs needed. Skip the contractor calls and get a fair cash offer fast. Reply STOP to opt out.",
+            "char_count": 160
           },
           {
             "status": "approved",
             "rejection_reason": null,
             "message_index": 2,
-            "text": "Example Home Buyers: Still looking to sell your Pinellas house as-is? Reply with your timeline! Reply STOP to opt out.",
-            "char_count": 118
+            "text": "Your home, your timeline. Example Home Buyers pays cash for homes in any condition\u2014no inspections, no surprises. Let's talk. Reply STOP to opt out.",
+            "char_count": 147
           }
         ],
         "email_followups": [
@@ -969,19 +1150,40 @@
             "status": "approved",
             "rejection_reason": null,
             "email_index": 1,
-            "subject": "Your as-is property review for Pinellas County, Florida",
-            "body": "Hello,\n\nThank you for requesting an as-is review for your Pinellas property with Example Home Buyers in Pinellas County, Florida.\n\nWe specialize in straightforward as-is home purchases across Pinellas:\n\u2022 100% As-Is: No out-of-pocket repairs or cleaning required.\n\u2022 Zero Commissions: No 6% agent fees or hidden closing deductions.\n\u2022 Certainty & Timeline: Close on your preferred schedule.\n\nReply directly to this email with a convenient time for a brief 5-minute\ncall so we can review your property details and prepare your cash offer.\n\nBest regards,\nExample Home Buyers"
+            "subject": "Skip the Repairs\u2014Sell Your Pinellas Home As-Is to Example Home Buyers",
+            "body": "Hello,\n\nSelling a home often means facing a long list of repairs and contractor estimates. That process can feel overwhelming\u2014especially if your home has deferred maintenance, roof concerns, or storm-related wear.\n\nExample Home Buyers is here to change that. We buy homes in Pinellas County exactly as they are. No repair requirements. No inspection contingencies. No contractor headaches.\n\nWhether your home needs cosmetic updates or major work, we evaluate it fairly and make a straightforward cash offer. You keep your time, your money, and your peace of mind.\n\nIf you're ready to explore a simpler path to selling, we'd welcome a conversation\u2014no obligation.\n\nBest regards,\nExample Home Buyers"
           },
           {
             "status": "approved",
             "rejection_reason": null,
             "email_index": 2,
-            "subject": "Skip repair costs and delays on your Pinellas home (Example Home Buyers)",
-            "body": "Hello,\n\nWe wanted to follow up on your recent cash offer inquiry with Example Home Buyers\nfor Pinellas County, Florida.\n\nIf you want to sell without retail open houses, bank financing delays,\nor spending money on deferred repairs, we are ready to help.\n\nThere is zero obligation. Reply here or share the best number to connect.\n\nBest regards,\nExample Home Buyers"
+            "subject": "Certainty & Cash: Sell Without Fees, Delays, or Holding Costs",
+            "body": "Hello,\n\nOne of the most expensive parts of selling a home isn't always the repairs\u2014it's the uncertainty. Property taxes accumulate. Insurance stays in force. Closing timelines drag on. And agent commissions eat into your proceeds.\n\nExample Home Buyers removes that burden. When you sell to us:\n\n\u2022 You receive a cash offer with no fees or commissions\n\u2022 No holding costs while your home sits on the market\n\u2022 A transparent, predictable closing timeline\n\u2022 Money in hand without the stress\n\nWe've helped homeowners across Pinellas County move forward on their own terms. Whether you're managing a family property, handling an inheritance, or simply ready for change, we're here to make it straightforward.\n\nLet's explore what a direct cash sale could mean for you.\n\nSincerely,\nExample Home Buyers"
           }
         ]
       },
-      "needs_human_review": []
+      "needs_human_review": [
+        {
+          "item": "headline_3",
+          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+          "rule_id": "review-offer-terms"
+        },
+        {
+          "item": "description_3",
+          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+          "rule_id": "review-offer-terms"
+        },
+        {
+          "item": "lp_headline",
+          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+          "rule_id": "review-offer-terms"
+        },
+        {
+          "item": "email_2",
+          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+          "rule_id": "review-offer-terms"
+        }
+      ]
     },
     {
       "county_fips": "17031",
@@ -991,28 +1193,35 @@
       "error_message": null,
       "facts": [
         {
-          "claim": "Median home value is $324,500 in Cook County, Illinois",
-          "field": "median_home_value_usd",
-          "value": 324500,
-          "source": "U.S. Census Bureau ACS 2020-2024",
-          "status": "verified"
-        },
-        {
-          "claim": "37.61% of owner-occupied homes are owned free and clear",
+          "claim": "Owner-occupied homes owned free and clear in Cook County, Illinois: 37.61% (official record)",
           "field": "free_and_clear_pct",
           "value": 37.61,
           "source": "U.S. Census Bureau ACS 2020-2024",
           "status": "verified"
         },
         {
-          "claim": "31.24% of owner-occupied households moved in before 2000",
+          "claim": "Median year homes were built in Cook County, Illinois: 1961 (official record)",
+          "field": "median_year_built",
+          "value": 1961,
+          "source": "U.S. Census Bureau ACS 2020-2024",
+          "status": "verified"
+        },
+        {
+          "claim": "Owner households that moved in before 2000 in Cook County, Illinois: 31.24% (official record)",
           "field": "owner_long_tenure_pct",
           "value": 31.24,
           "source": "U.S. Census Bureau ACS 2020-2024",
           "status": "verified"
         },
         {
-          "claim": "7.74% housing vacancy rate in Cook County, Illinois",
+          "claim": "Hail reports of 1 inch or larger in Cook County, Illinois, 2020-2024: 94 (official record)",
+          "field": "hail_reports_1in",
+          "value": 94,
+          "source": "NOAA Storm Events 2020-2024",
+          "status": "verified"
+        },
+        {
+          "claim": "Housing vacancy rate in Cook County, Illinois: 7.74% (official record)",
           "field": "vacancy_pct",
           "value": 7.74,
           "source": "U.S. Census Bureau ACS 2020-2024",
@@ -1034,7 +1243,7 @@
             "status": "approved",
             "rejection_reason": null,
             "question_index": 1,
-            "question": "How soon are you hoping to sell your property in Cook County, Illinois?",
+            "question": "What's your ideal timeline for selling your home\u2014are you looking to close within the next 30 days, 60 days, or do you have a longer timeframe in mind?",
             "topic": "timeline",
             "why": "How soon they need to sell separates motivated sellers from browsers."
           },
@@ -1042,7 +1251,7 @@
             "status": "approved",
             "rejection_reason": null,
             "question_index": 2,
-            "question": "What is the overall condition of the home, and are there any major repairs needed?",
+            "question": "In terms of condition, are there any repairs, updates, or issues with the property that would need to be addressed before listing it traditionally on the market?",
             "topic": "property_condition",
             "why": "Repairs needed is the main reason to accept an as-is cash offer."
           },
@@ -1050,7 +1259,7 @@
             "status": "approved",
             "rejection_reason": null,
             "question_index": 3,
-            "question": "Is the property currently listed with a real estate agent or on the MLS?",
+            "question": "Is your home currently listed for sale with a real estate agent, or would this be an off-market, private sale?",
             "topic": "listed_with_agent",
             "why": "A property already listed on the MLS is usually not an off-market deal."
           },
@@ -1058,7 +1267,7 @@
             "status": "approved",
             "rejection_reason": null,
             "question_index": 4,
-            "question": "Are you the sole owner on the title, or are other co-owners part of the decision?",
+            "question": "Are you the sole owner of the property, or are there other co-owners on the title who would need to be part of the sale decision?",
             "topic": "decision_maker",
             "why": "Only the owner on the title (or all owners) can sign."
           },
@@ -1066,7 +1275,7 @@
             "status": "approved",
             "rejection_reason": null,
             "question_index": 5,
-            "question": "What is your primary reason for selling right now (such as relocation, inheritance, or managing tenants)?",
+            "question": "What's motivating you to sell at this time\u2014are you relocating, dealing with an inheritance, managing a rental property, or facing another life circumstance?",
             "topic": "reason_for_selling",
             "why": "Inheritance, relocation, tired landlord or financial pressure predict a deal."
           }
@@ -1076,76 +1285,86 @@
             {
               "status": "approved",
               "rejection_reason": null,
-              "text": "Sell Your Cook Home As-Is"
+              "text": "Sell Your Cook County Home"
             },
             {
               "status": "approved",
               "rejection_reason": null,
-              "text": "No Costly Repairs Needed"
+              "text": "No Repairs \u2022 Cash Offer"
             },
             {
               "status": "approved",
               "rejection_reason": null,
-              "text": "Fair Cash Offer For Owners"
+              "text": "Skip the Contractor Hassle"
             },
             {
               "status": "approved",
               "rejection_reason": null,
-              "text": "Skip Agent Fees & Delays"
+              "text": "Sell As-Is in Cook County"
             },
             {
               "status": "approved",
               "rejection_reason": null,
-              "text": "Sell On Your Own Timeline"
+              "text": "Fast Cash for Your Property"
+            },
+            {
+              "status": "approved",
+              "rejection_reason": null,
+              "text": "Local Home Buyers \u2022 No Fees"
             }
           ],
           "descriptions": [
             {
               "status": "approved",
               "rejection_reason": null,
-              "text": "Request a straightforward as-is cash offer for your Cook home today."
+              "text": "Aging roof or plumbing? Sell as-is. No repairs, no agent commissions. Local cash offer."
             },
             {
               "status": "approved",
               "rejection_reason": null,
-              "text": "Skip costly repairs, cleanouts, and agent fees. Sell on your exact timeline."
+              "text": "Tired of storm damage repairs and upkeep costs? We buy Cook County homes in any condition."
             },
             {
               "status": "approved",
               "rejection_reason": null,
-              "text": "Avoid holding costs and inspection delays with a direct local cash offer."
+              "text": "Avoid costly updates on older systems. Close on your timeline. Zero commissions or fees."
+            },
+            {
+              "status": "regenerated",
+              "rejection_reason": null,
+              "text": "Inherited or vacant property? Get a fair cash offer and move forward fast."
             }
           ]
         },
         "landing_page": {
           "status": "approved",
           "rejection_reason": null,
-          "headline": "Request a Straightforward As-Is Cash Offer in Cook County, Illinois",
-          "subheadline": "Work directly with Example Home Buyers to sell on your timeline without listing.",
-          "cta_text": "Get My Property Review",
+          "headline": "Sell Your Cook County Home As-Is \u2013 Fast Cash, No Repairs Required",
+          "subheadline": "Skip the stress of costly updates on older homes and storm-damaged roofs. We buy properties in any condition and close on your schedule.",
+          "cta_text": "Get My Cash Offer Now",
           "bullet_points": [
-            "Sell 100% as-is \u2014 no repairs, cleaning, or staging required.",
-            "Skip expensive updates \u2014 avoid out-of-pocket costs on aging roofs or plumbing.",
-            "Zero agent commissions, hidden fees, or closing cost surprises.",
-            "Flexible closing timeline on your schedule (close on your preferred date).",
-            "Direct cash offer review with a dedicated Cook County, Illinois specialist."
+            "Sell as-is \u2013 no need to fix outdated electrical, plumbing, or aging roofs",
+            "Skip contractor delays and avoid the expense of storm damage repairs",
+            "Zero agent commissions or hidden fees \u2013 keep more money in your pocket",
+            "Close on your timeline, whether you need to move quickly or need more time",
+            "Local Cook County specialists who understand your market and your situation"
           ],
-          "consent_disclosure": "By submitting this form, you agree to receive automated marketing calls and texts from Example Home Buyers at the number provided. Consent is not a condition of any purchase. Reply STOP to opt out."
+          "consent_disclosure": "By submitting this form, you consent to receive automated calls, texts, and emails from Example Home Buyers at the number and address provided, including by autodialer. Consent is not a condition of any purchase or sale. Reply STOP to opt out of text messages at any time. Message and data rates may apply."
         },
         "sms_messages": [
           {
             "status": "approved",
             "rejection_reason": null,
             "message_index": 1,
-            "text": "Example Home Buyers: Hi! We received your request for an as-is cash offer in Cook. When can we chat? Reply STOP to opt out.",
-            "char_count": 123
+            "text": "Hi! Example Home Buyers here. Sell your Cook County home as-is\u2014no repairs needed, no contractor hassles. Fast, fair offer. Reply STOP to opt out.",
+            "char_count": 145
           },
           {
             "status": "approved",
             "rejection_reason": null,
             "message_index": 2,
-            "text": "Example Home Buyers: Still looking to sell your Cook house as-is? Reply with your timeline! Reply STOP to opt out.",
-            "char_count": 114
+            "text": "Example Home Buyers: Ready to move on from your home? Skip inspections & repairs. Direct cash sale. No strings. Reply STOP to opt out.",
+            "char_count": 134
           }
         ],
         "email_followups": [
@@ -1153,19 +1372,45 @@
             "status": "approved",
             "rejection_reason": null,
             "email_index": 1,
-            "subject": "Your as-is property review for Cook County, Illinois",
-            "body": "Hello,\n\nThank you for requesting an as-is review for your Cook property with Example Home Buyers in Cook County, Illinois.\n\nWe specialize in straightforward as-is home purchases across Cook:\n\u2022 100% As-Is: No out-of-pocket repairs or cleaning required.\n\u2022 Zero Commissions: No 6% agent fees or hidden closing deductions.\n\u2022 Certainty & Timeline: Close on your preferred schedule.\n\nReply directly to this email with a convenient time for a brief 5-minute\ncall so we can review your property details and prepare your cash offer.\n\nBest regards,\nExample Home Buyers"
+            "subject": "Sell Your Home As-Is\u2014No Repairs, No Stress",
+            "body": "Hello,\n\nIf your home needs work\u2014a roof issue, foundation concern, storm damage, or just years of deferred maintenance\u2014you're not alone. Many homeowners in Cook County face the same decision: invest thousands in repairs, or sell as-is to someone who will.\n\nThat's where we come in.\n\nExample Home Buyers purchases homes in any condition. No inspections. No contractor estimates. No surprises at closing. You sell the home exactly as it stands today.\n\nThis means:\n- Skip costly repair bids and contractor timelines\n- Avoid the stress of showing a home mid-renovation\n- Sell quickly and move forward with confidence\n\nWe'd like to discuss your home and see if a direct, as-is sale makes sense for your situation.\n\nBest regards,\nExample Home Buyers\n\nTo opt out of future communications, please reply to this email with \"STOP.\""
           },
           {
             "status": "approved",
             "rejection_reason": null,
             "email_index": 2,
-            "subject": "Skip repair costs and delays on your Cook home (Example Home Buyers)",
-            "body": "Hello,\n\nWe wanted to follow up on your recent cash offer inquiry with Example Home Buyers\nfor Cook County, Illinois.\n\nIf you want to sell without retail open houses, bank financing delays,\nor spending money on deferred repairs, we are ready to help.\n\nThere is zero obligation. Reply here or share the best number to connect.\n\nBest regards,\nExample Home Buyers"
+            "subject": "No Fees. No Holding Costs. Certainty at Closing.",
+            "body": "Hello,\n\nSelling a home traditionally means juggling agent commissions, property taxes while it sits, insurance, and uncertainty about when\u2014or if\u2014you'll actually close.\n\nThat's expensive and exhausting.\n\nExample Home Buyers eliminates those burdens:\n- Direct purchase means no agent commissions\n- Transparent pricing with no hidden fees\n- No property taxes or insurance mounting while you wait\n- A clear closing timeline you can count on\n\nIf you own your home free and clear, or if you're carrying a loan and simply want to move on, we can help. Our offer reflects your home's true market value\u2014and you keep every dollar.\n\nLet's talk about how a direct sale can give you financial certainty and peace of mind.\n\nBest regards,\nExample Home Buyers\n\nTo opt out of future communications, please reply to this email with \"STOP.\""
           }
         ]
       },
-      "needs_human_review": []
+      "needs_human_review": [
+        {
+          "item": "headline_6",
+          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+          "rule_id": "review-offer-terms"
+        },
+        {
+          "item": "description_1",
+          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+          "rule_id": "review-offer-terms"
+        },
+        {
+          "item": "description_3",
+          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+          "rule_id": "review-offer-terms"
+        },
+        {
+          "item": "lp_bullet_3",
+          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+          "rule_id": "review-offer-terms"
+        },
+        {
+          "item": "email_2",
+          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
+          "rule_id": "review-offer-terms"
+        }
+      ]
     }
   ]
 }

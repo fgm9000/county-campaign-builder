@@ -6,12 +6,12 @@
 [![CodeQL](https://github.com/fgm9000/county-campaign-builder/actions/workflows/codeql.yml/badge.svg)](https://github.com/fgm9000/county-campaign-builder/actions/workflows/codeql.yml)
 [![Pages](https://github.com/fgm9000/county-campaign-builder/actions/workflows/pages.yml/badge.svg)](https://fgm9000.github.io/county-campaign-builder/)
 [![Coverage](https://img.shields.io/badge/coverage-100.0%25-brightgreen)](quality-baseline.json)
-[![Tests](https://img.shields.io/badge/tests-145%20passing-brightgreen)](quality-baseline.json)
+[![Tests](https://img.shields.io/badge/tests-190%20passing-brightgreen)](quality-baseline.json)
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue)](LICENSE)
 
 **In a pay-per-lead real estate business, the product is a motivated-seller lead (a homeowner looking to sell), sold to real estate investors at a fixed bid — buying clicks in a county where cost per lead exceeds that bid loses money.** Before any spend, code compares counties side by side (benchmarked on Dallas, TX; Pinellas, FL; and Cook, IL — supporting any of the 3,222 U.S. counties): it computes each county's CPL range, max viable CPC, and a green, yellow, or red verdict against the bid, alongside U.S. Census ACS (2020–2024) and NOAA Storm Events (2020–2024) data on local housing and weather-driven financial pressures to guide media decisions. Only then does the pipeline generate each county's campaign: the LLM drafts copy focused on those real local pressures, and code checks every cited number and compliance rule. A person reviews flagged claims, offer terms, and assumptions before launch.
 
-> Portfolio demo (POC), not a client product. The public playground uses pre-computed responses and illustrative CPC/CVR operator assumptions; live mode runs only with an access code.
+> Portfolio demo (POC), not a client product. The public playground shows **saved, unedited output of one real run** of the Anthropic models (`web/examples.json`, `source: "live"`). It includes offer promises and wording that need human review before any use. County records and the auction math come from real data and code, and CPC/CVR are example inputs. Live mode calls the models again and runs only with an access code.
 
 **Try it in 30 seconds:** [fgm9000.github.io/county-campaign-builder](https://fgm9000.github.io/county-campaign-builder/).
 
@@ -22,7 +22,7 @@
 The opening screen leads with the **Perfect Pair** for revenue-driven paid acquisition — **persuasion grounded in real local pressures** plus **margin-protecting math** — backed by a transparent governance shield:
 
 1. **Fact-Grounded Persuasion (Data-to-Copy Translation):**
-   Verified U.S. Census housing stock pressures (median build year, long-term ownership >25 years, free-and-clear equity, vacancy) and NOAA severe weather history steer **angle-tagged Google RSA ads (5 headlines, 3 descriptions), LP hero copy, SMS, emails, and 5 intake qualification questions** per county. Instead of generic AI fluff or quoting dry statistics, copy converts motivated prospects by addressing concrete local financial and maintenance burdens.
+   The pipeline passes county figures whose values were checked (U.S. Census ACS and NOAA Storm Events) to the drafting model, which writes **Google RSA ads, LP hero copy, SMS, emails, and 5 intake qualification questions** per county. The check covers each fact's value, not every number or conclusion in the model's free text, so the saved copy can contain claims a person must verify or remove.
 
 2. **Multi-County Auction Math with Traffic Lights** (at a `$125.00` target lead bid):
 
@@ -32,10 +32,10 @@ The opening screen leads with the **Perfect Pair** for revenue-driven paid acqui
    | **Pinellas County, FL** (`12103`) | `$4.50–$9.00` | `6.0%–10.0%` | `$45.00–$150.00` | `$7.50` | 🟡 **Yellow** — closes only in favorable conditions |
    | **Cook County, IL** (`17031`) | `$11.00–$15.00` | `5.0%–8.0%` | `$137.50–$300.00` | `$6.25` | 🔴 **Red** — strong local triggers, but **does not close** at current CPC/CVR (`$137.50` best-case CPL > `$125.00` bid) |
 
-   *Note: CPC and landing-page CVR ranges in the benchmark are illustrative operator inputs, never presented as live ad-platform market data.*
+   *Note: CPC and landing-page CVR ranges in the benchmark are example inputs, never presented as live ad-platform market data.*
 
-3. **Governance Shield — AI Hallucination Caught & Corrected by Code:**
-   In the Dallas County (`48113`) benchmark package, the LLM drafted **`$350,000`** for `median_home_value_usd`. The authoritative **U.S. Census Bureau ACS (`Table B25077`)** record in `data/counties.parquet` is **`$303,000`**. Code caught the discrepancy, replaced `$350,000` with `$303,000`, marked the fact `corrected`, and recorded the audit trail (`llm_value: 350000`, `source_value: 303000`).
+3. **Governance Shield — Numeric Check on Every County Fact:**
+   The model only chooses which county figures matter. Code checks each value against `data/counties.parquet` and writes the fact sentence itself from the official record, so no model wording reaches a checked fact. The correction path is exercised offline: the scripted stand-in model used by the tests plants **`$350,000`** for Dallas `median_home_value_usd` against the **U.S. Census Bureau ACS (`Table B25077`)** value of **`$303,000`**, and code corrects it and records the audit trail.
 
 ---
 
@@ -45,11 +45,11 @@ Asking a chat LLM to *"write a campaign for Cook County"* produces generic copy,
 
 | What AI (LLM) proposes | What Code guarantees (`domain.py`, `economics.py`) | What Human reviews (`needs_human_review`) |
 |---|---|---|
-| Market triggers citing county statistics (`field`, `value`, `source`) | Every cited number is checked against `data/counties.parquet` (`±0.01` tolerance); mismatches are overwritten and logged in `corrections`, and unbacked fields become `unverified` | Any `unverified` numeric claim or local angle sensitivity |
+| Market triggers citing county statistics (`field`, `value`, `source`) | The value of every county fact is checked against `data/counties.parquet` (`±0.01` tolerance); mismatches are overwritten and logged in `corrections`, the fact sentence is written by code from the official record, and unbacked fields become `unverified` | Any `unverified` numeric claim or local angle sensitivity |
 | Auction strategy & county recommendation summary | **100% pure-code math:** `CPL = CPC / CVR`, `Max CPC = Bid × Min CVR`, and the `green`/`yellow`/`red` verdict never depend on an LLM | Bid viability, actual market CPC/CVR assumptions, and final launch decision |
 | 5 qualification questions, 5 RSA headlines, 3 descriptions, landing page copy, 3 SMS, follow-up emails | Character limits (headlines ≤ 30, descriptions ≤ 90, SMS ≤ 160), 5 required vertical qualification topics, TCPA sender ID + opt-out keywords + consent disclosure, and Fair Housing forbidden patterns | Offer promises (e.g., 7-day close, cash-as-is guarantees, valuation claims), TCPA quiet hours, buyer terms, and brand tone |
 
-Assets that fail character limits or compliance checks are regenerated **once** with the failure reason injected into the prompt; if they fail again, they stay marked `rejected` and are never emitted as approved.
+Assets that fail character limits or compliance checks, or that carry bracketed blanks such as `[contact number]`, are regenerated **once** with the failure reason injected into the prompt; if they fail again, they stay marked `rejected` and are never emitted as approved.
 
 ---
 
@@ -76,7 +76,7 @@ flowchart LR
 - **Structured LLM split:** `claude-haiku-4-5` interprets county records into triggers and drafts qualification questions, SMS, and follow-up emails; `claude-sonnet-4-5` drafts Google Ads RSA headlines/descriptions and landing page above-the-fold copy. Every call uses structured output DTOs.
 - **Pre-aggregated county table (no runtime data APIs):** `scripts/build_county_table.py` (Polars) pre-computes **3,222 U.S. counties** (17 columns, `122,909` bytes) into `data/counties.parquet` from NOAA Storm Events (`2020–2024`), NWS zone-to-county mapping (`bp16ap26.dbx`), and U.S. Census ACS 5-year (`2020–2024`). Production never needs a Census API key or live NOAA downloads.
 - **Configuration-driven verticals:** Phase 1 production focuses 100% on Motivated Seller (`motivated_seller`). The pipeline is configuration-driven via `config/verticals.json` — Phase 2 in the roadmap extends to Roofing & Home Services (`roofing`), with live claim evals and field testing pending.
-- **Explicit degradation & verified recommendation:** If one county fails during fan-out, that county returns `status: "failed"` while sibling counties complete normally. In `compare_counties`, the LLM proposes a launch county and writes the rationale, but code keeps the final call: recommendations with a `red` verdict or an unknown/failed FIPS are rejected and replaced by a deterministic ranking (by verdict priority and worst-case CPL; if all successful counties are `red`, no county is recommended), with the rejection recorded in the summary.
+- **Explicit degradation & verified recommendation:** If one county fails during fan-out, that county returns `status: "failed"` while sibling counties complete normally. In `compare_counties`, the LLM only proposes a launch county; code writes the comparison summary from the computed figures and keeps the final call: recommendations with a `red` verdict or an unknown/failed FIPS are rejected and replaced by a deterministic ranking (by verdict priority and worst-case CPL; if all successful counties are `red`, no county is recommended), with the rejection recorded in the summary.
 
 Details in [`docs/architecture.md`](docs/architecture.md).
 
@@ -122,7 +122,7 @@ For marketing and growth teams running county campaigns manually without code:
 | Engine reuse | Adapted FastAPI/SSE, settings, rate-limit, and quality ratchet core from `briefing-scout` | [007](docs/decisions/007-reuse-from-briefing-scout.md) |
 | Non-code deliverables | `playbook/README.md` (prompt-synced) + `playbook/auction-math.xlsx` (`openpyxl` formulas) | [008](docs/decisions/008-playbook-and-spreadsheet.md) |
 
-- **Quality baseline ([`quality-baseline.json`](quality-baseline.json)):** `145` unit/integration tests passing (`0` skipped), `100.0%` coverage, `0` Ruff issues, `0` mypy `--strict` errors, `0` suppressions.
+- **Quality baseline ([`quality-baseline.json`](quality-baseline.json)):** `190` unit/integration tests passing (`0` skipped), `100.0%` coverage, `0` Ruff issues, `0` mypy `--strict` errors, `0` suppressions.
 - **Further reading:** [PRD](docs/prd.md) · [Architecture](docs/architecture.md) · [Deployment Runbook](docs/deployment-runbook.md)
 
 ---
@@ -163,7 +163,8 @@ FAKE_MODEL=0 uv run uvicorn county_campaign_builder.api:create_app_from_env --fa
 LIVE_EVAL=1 uv run pytest evals/test_copy_live.py -q
 
 # Regenerate static playground fixtures or non-code playbook assets
-uv run python scripts/build_examples.py
+uv run python scripts/build_examples.py          # simulated (offline stand-in model)
+uv run python scripts/build_examples.py --live   # real models, billed, needs ANTHROPIC_API_KEY
 uv run python scripts/build_playbook.py
 ```
 
@@ -190,7 +191,7 @@ data/              pre-computed counties.parquet (3,222 counties), metadata & ra
 evals/             DeepEval deterministic suite & live G-Eval copy suite
 playbook/          non-code ChatGPT/Claude playbook (README.md) & Excel model (auction-math.xlsx)
 scripts/           ETL builder, example & playbook generators, quality ratchet, smoke test
-tests/             145 unit, integration, drift, and playbook sync tests
+tests/             190 unit, integration, drift, and playbook sync tests
 web/               bilingual static playground (index.html, app.js, styles.css, examples.json)
 docs/              PRD, ADRs (001–008), architecture, deployment runbook, spikes & progress log
 ```
@@ -200,7 +201,8 @@ docs/              PRD, ADRs (001–008), architecture, deployment runbook, spik
 ## Limitations and next steps
 
 - **Public aggregates only:** Uses free county-level NOAA and Census ACS 5-year aggregates; paid parcel-level distress datasets (pre-foreclosure, tax liens such as ATTOM) are out of scope for the POC.
-- **Operator-supplied auction inputs:** CPC and landing-page CVR ranges are entered by the operator rather than pulled from live Google Ads auction APIs.
+- **Example auction inputs:** CPC and landing-page CVR are example values. In production the CPC range would come from Google's Keyword Planner and the CVR from the operator's own history or a benchmark flagged as an estimate; neither integration exists. The Live County Run asks for one CVR estimate and shows where it pays off.
+- **The review filter is pattern-based:** it flags day counts, fee and commission wording and profit guarantees, but vague speed or fee claims ("close fast", "skip commissions") can pass. A person still reads every asset before launch.
 - **Copy and text compliance only:** Generates and validates copy and intake logic; does not configure ad-platform audience targeting, bidding automation, or creative image/video assets.
 - **Static public playground:** Public mode is read-only over pre-computed fixtures (`web/examples.json`); live runs require the access code and stay bounded by per-IP/daily quotas.
 

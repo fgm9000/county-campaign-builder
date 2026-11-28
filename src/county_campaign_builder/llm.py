@@ -583,7 +583,7 @@ class FakeModelClient:
                     f"{brand_name} in {county_name}.\n\n"
                     f"We specialize in straightforward as-is home purchases across {short}:\n"
                     f"• 100% As-Is: No out-of-pocket repairs or cleaning required.\n"
-                    f"• Zero Commissions: No 6% agent fees or hidden closing deductions.\n"
+                    f"• Zero Commissions: No agent commissions or listing fees.\n"
                     f"• Certainty & Timeline: Close on your preferred schedule.\n\n"
                     f"Reply directly to this email with a convenient time for a brief 5-minute\n"
                     f"call so we can review your property details and prepare your cash offer.\n\n"
@@ -672,16 +672,16 @@ class FakeModelClient:
             "12103" in summary or "Pinellas" in summary for summary in campaign_summaries
         )
         pinellas_note = (
-            " Pinellas County (12103) ranks second with strong tropical storm and "
-            "free-and-clear equity signals, though its auction margin is tighter."
+            " Pinellas County (12103) ranks second with a strong free-and-clear equity "
+            "signal, though its auction margin is tighter."
             if has_pinellas
             else ""
         )
         summary = (
             "Dallas County, TX (FIPS 48113) is the recommended launch county. Dallas clears "
             "the auction math with a green unit-economics verdict—its worst-case CPL stays "
-            "comfortably below the lead bid with healthy CPC headroom—backed by high hail "
-            "and wind exposure plus substantial long-tenure equity. By contrast, Cook County, "
+            "comfortably below the lead bid with healthy CPC headroom, plus long-tenure and "
+            "free-and-clear equity signals. By contrast, Cook County, "
             "IL (FIPS 17031) fails the auction math with a red verdict where expected CPL does "
             f"not close below the target bid.{pinellas_note}"
         )

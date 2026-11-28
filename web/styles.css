@@ -577,6 +577,7 @@ body {
 }
 
 .summary-callout {
+  white-space: pre-line;
   margin: 12px 0 0;
   padding: 10px 12px;
   border-radius: var(--radius-md);

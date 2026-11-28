@@ -27,20 +27,23 @@ const BRAND_BY_VERTICAL = {
 const OPT_OUT_KEYWORDS = ["STOP", "QUIT", "END", "REVOKE", "OPT OUT", "CANCEL", "UNSUBSCRIBE"];
 
 const PROGRESS_STAGES = [
+  "computing_economics",
   "loading_data",
   "interpreting_triggers",
   "verifying_numbers",
   "drafting_copy",
   "checking_compliance",
-  "computing_economics",
 ];
+
+const PANEL_ITEMS = 3;
 
 const MAIN_TAB_IDS = ["tabCounty48113", "tabCounty12103", "tabCounty17031", "tabLive"];
 
 const I18N = {
   en: {
     moreProjects: "← More projects on GitHub",
-    zeroCostBadge: "Pre-computed mode: zero API cost",
+    pillSimulated: "Pre-computed mode: simulated model output · zero API cost",
+    pillLive: "Pre-computed mode: saved real-model output · zero API cost",
     subtitle: "Pay-per-lead auction math · Census ACS & NOAA local pressures · Code-verified AI copy & human review",
     linkExcel: "Download Excel Model (auction-math.xlsx)",
     linkPlaybook: "Non-Code Playbook (README.md)",
@@ -49,7 +52,7 @@ const I18N = {
     heroBadgeStack: "LangGraph + Parquet + Census ACS + NOAA",
     heroTitle: "Decide Which Counties Close on Margin Before Spending — Then Generate Verified Campaigns",
     heroLead:
-      "In a pay-per-lead real estate business, a motivated-seller lead sells to real estate investors at a fixed bid — buying clicks where cost per lead exceeds that bid loses money. Before any spend, code evaluates target counties side by side (benchmarked on Dallas, TX; Pinellas, FL; and Cook, IL — across 3,222 U.S. counties) with CPL/max-CPC verdicts and U.S. Census ACS (2020–2024) + NOAA Storm Events (2020–2024) data on housing and weather-driven financial pressures. Only then does the LLM draft copy focused on those pressures, while code checks every cited number and compliance rule, and a person reviews before launch.",
+      "In a pay-per-lead real estate business, a motivated-seller lead sells to real estate investors at a fixed bid — buying clicks where cost per lead exceeds that bid loses money. Before any spend, code evaluates target counties side by side (benchmarked on Dallas, TX; Pinellas, FL; and Cook, IL — across 3,222 U.S. counties) with CPL/max-CPC verdicts and U.S. Census ACS (2020–2024) + NOAA Storm Events (2020–2024) data on housing and weather-driven financial pressures. Only then does the LLM draft copy focused on those pressures, while code checks the county figures cited as facts and the compliance rules, and a person reviews before launch.",
     pillar1Title: "Deterministic Auction Math",
     pillar1Text:
       "Before any spend, pure code computes CPL range, max viable CPC, and a Green, Yellow, or Red verdict against the lead bid — and rejects red or unknown county recommendations.",
@@ -58,7 +61,7 @@ const I18N = {
       "U.S. Census ACS (2020–2024) and NOAA Storm Events (2020–2024) surface local financial pressures tied to aging homes and severe weather — guiding both media decisions and county-specific copy.",
     pillar3Title: "Code-Verified Facts",
     pillar3Text:
-      "Every number cited by the LLM is checked against local Parquet records from Census ACS and NOAA Storm Events; mismatches are corrected in code with a recorded audit trail.",
+      "Every county figure the LLM states as a fact is checked against local Parquet records from Census ACS and NOAA Storm Events; mismatches are corrected in code with a recorded audit trail.",
     pillar4Title: "Compliance & Human Review",
     pillar4Text:
       "Deterministic checks enforce Google Ads limits (30/90), Fair Housing Act patterns, and TCPA SMS disclosures, while a person reviews flagged claims, offer terms, and assumptions before launch.",
@@ -70,27 +73,26 @@ const I18N = {
     colVerdict: "Verdict",
     colBid: "Bid",
     colCpl: "CPL Range",
-    colMaxCpc: "Max CPC",
+    colMaxCpc: "Max Viable CPC",
     colMath: "Auction Math Explanation",
     loadingExamples: "Loading county auction math…",
     assumptionsBadge: "Example Inputs",
     assumptionsNote:
       "CPC and landing-page CVR ranges in this pre-computed benchmark are example inputs (Dallas $2–$4 CPC / 5–10% CVR; Pinellas $4.50–$9 CPC / 6–10% CVR; Cook $11–$15 CPC / 5–8% CVR), not live ad-platform market data.",
-    correctionEyebrow: "Data-to-Copy Live Proof",
-    correctionTitle: "Real County Pressures → Grounded Copy",
-    correctedAuditedBadge: "Census + NOAA Grounded",
-    translationProofLead:
-      "Verified county records steer concrete seller-relief copy across ads and landing pages — never raw stats or generic templates:",
-    tpFact1: "1983 Build Year (B25035) · 102 Hail Reports (NOAA)",
-    tpCopy1: 'Ad / LP: "No Costly Repairs Needed · Skip Roof & Plumbing Updates"',
-    tpFact2: "42.69% Free & Clear · 26.6% 25+ Yr Tenure (B25081/B25038)",
-    tpCopy2: 'Ad / LP: "Fair Cash Offer · Zero Agent Fees · Sell On Your Own Timeline"',
-    tpFact3: "7.72% Vacancy Rate (B25002)",
-    tpCopy3: 'Follow-up / LP: "Avoid Ongoing Holding Costs & Empty-Home Upkeep"',
+    correctionEyebrow: "Data to Copy",
+    correctionTitle: "County Facts → Ad Copy",
+    panelBadgeSimulated: "Census Facts · Simulated Copy",
+    panelBadgeLive: "Census Facts · Real Model Copy",
+    summaryNote: "The comparison summary is written by code from the computed figures; the model only proposes the county, and code rejects a red or unknown one.",
+    auditPlanted: "Simulated error: a planted {model} → {field} {source} (corrected by code & logged).",
+    auditCaught: "Code caught the model: {model} → {field} {source} (corrected & logged).",
+    auditClean: "County figures checked against the official record: {verified} matched, {unverified} unverified, no corrections.",
+    panelFactsHeading: "Facts handed to the drafting model:",
+    panelCopyHeading: "Ad copy in the same package:",
     auditStripBadge: "🛡️ Fact Audit",
     divisionTitle: "Explicit Division of Labor",
     roleAi: "AI (LLM)",
-    roleAiDesc: "Interprets local triggers; drafts questions, RSA ads, landing page, SMS, and emails.",
+    roleAiDesc: "Chooses which county figures matter; drafts questions, RSA ads, landing page, SMS, and emails.",
     roleCode: "Code",
     roleCodeDesc:
       "Computes CPL & max CPC; keeps final call on county recommendation; verifies numbers vs. NOAA/Census; enforces char limits, TCPA & Fair Housing.",
@@ -103,6 +105,10 @@ const I18N = {
     tabPinellas: "Pinellas County, FL",
     tabCook: "Cook County, IL",
     tabLive: "Live County Run",
+    noticeSimulated:
+      "Simulated packages: a scripted stand-in model chose the county figures and wrote the campaign copy, including a planted $350,000 error for the code check to catch. County records and auction math come from real data and code. Live County Run calls the real model and needs an access code.",
+    noticeLive:
+      "Pre-computed packages: saved output of the real Anthropic models, generated on {date}. County records and auction math come from real data and code. Live County Run calls the models again and needs an access code.",
     copyMarkdown: "Copy as Markdown",
     copiedMarkdown: "Copied!",
     copyFailed: "Copy failed",
@@ -160,13 +166,13 @@ const I18N = {
     sourceLabel: "Source:",
     fieldLabel: "Field:",
     valueLabel: "Verified value:",
-    auditDelta: "Audited correction: LLM output {llm} → Official source {source}",
+    auditDelta: "Audited correction: model output {llm} → Official source {source}",
     questionsTitle: "Qualification Questions",
     whyLabel: "Why it matters:",
     adsTitle: "Responsive Search Ads (Google Ads)",
-    adStrengthBadge: "🟢 Google RSA: Excellent Ad Strength (5 Angles · 3 Descriptions · 0 Overages)",
-    adsTranslationTitle: "Data-to-Copy Translation Engine",
-    adsTranslationDesc: "Census housing stock age and NOAA severe weather records are translated into tangible homeowner relief: avoiding out-of-pocket renovation costs, bypassing storm repair headaches, and eliminating 6% agent fees.",
+    adCountsBadge: "{headlines} headlines · {descriptions} descriptions · {over} over the character limit",
+    adsTranslationTitle: "From County Data to Copy",
+    adsTranslationDesc: "By design, county facts are passed to the drafting model, which turns them into seller-relief angles such as repairs, agent fees and timing.",
     headlinesHeading: "Headlines (max 30 chars)",
     descriptionsHeading: "Descriptions (max 90 chars)",
     charsUnit: "chars",
@@ -226,12 +232,12 @@ const I18N = {
     progressTitle: "Live Pipeline Progress",
     fallbackExamplesBtn: "Explore Pre-Computed Examples",
     stages: {
-      loading_data: "1. Loading County Data",
-      interpreting_triggers: "2. Interpreting Triggers",
-      verifying_numbers: "3. Verifying Numbers",
-      drafting_copy: "4. Drafting Copy",
-      checking_compliance: "5. Checking Compliance",
-      computing_economics: "6. Computing Unit Economics",
+      computing_economics: "1. Computing Unit Economics",
+      loading_data: "2. Loading County Data",
+      interpreting_triggers: "3. Interpreting Triggers",
+      verifying_numbers: "4. Verifying Numbers",
+      drafting_copy: "5. Drafting Copy",
+      checking_compliance: "6. Checking Compliance",
     },
     apiUnconfiguredNotice:
       "Live API endpoint is not configured in web/config.json (apiUrl is empty). Static pre-computed counties work offline; clicking Run Live Campaign will try same-origin /v1/campaigns/stream or guide you back to the examples.",
@@ -255,7 +261,8 @@ const I18N = {
   },
   pt: {
     moreProjects: "← Mais projetos no GitHub",
-    zeroCostBadge: "Modo pré-computado: custo zero de API",
+    pillSimulated: "Modo pré-computado: saída de modelo simulada · custo zero de API",
+    pillLive: "Modo pré-computado: saída salva do modelo real · custo zero de API",
     subtitle: "Matemática de leilão pay-per-lead · Pressões locais (Census ACS & NOAA) · Copy verificada em código e revisão humana",
     linkExcel: "Baixar Planilha Excel (auction-math.xlsx)",
     linkPlaybook: "Playbook Sem Código (README.md)",
@@ -264,7 +271,7 @@ const I18N = {
     heroBadgeStack: "LangGraph + Parquet + Censo ACS + NOAA",
     heroTitle: "Decida Quais Condados Fecham a Conta Antes de Gastar — Depois Gere Campanhas Verificadas",
     heroLead:
-      "Num negócio imobiliário pay-per-lead, o lead de um proprietário que quer vender o imóvel é pago por investidores a um preço fixo (o bid) — comprar cliques onde o custo por lead passa desse valor dá prejuízo. Antes de gastar, o código compara os condados lado a lado (no benchmark: Dallas, TX; Pinellas, FL; e Cook, IL — entre 3.222 condados dos EUA) com vereditos de CPL/CPC máximo e dados do U.S. Census ACS (2020–2024) e NOAA Storm Events (2020–2024) sobre pressões financeiras ligadas a imóveis e eventos climáticos. Só depois a IA redige a copy focada nessas pressões, enquanto o código confere cada número citado e as regras de compliance, e uma pessoa revisa antes de publicar.",
+      "Num negócio imobiliário pay-per-lead, o lead de um proprietário que quer vender o imóvel é pago por investidores a um preço fixo (o bid) — comprar cliques onde o custo por lead passa desse valor dá prejuízo. Antes de gastar, o código compara os condados lado a lado (no benchmark: Dallas, TX; Pinellas, FL; e Cook, IL — entre 3.222 condados dos EUA) com vereditos de CPL/CPC máximo e dados do U.S. Census ACS (2020–2024) e NOAA Storm Events (2020–2024) sobre pressões financeiras ligadas a imóveis e eventos climáticos. Só depois a IA redige a copy focada nessas pressões, enquanto o código confere os números de condado citados como fatos e as regras de compliance, e uma pessoa revisa antes de publicar.",
     pillar1Title: "Matemática de Leilão Determinística",
     pillar1Text:
       "Antes de gastar, código puro calcula a faixa de CPL, o CPC máximo viável e o veredito Verde, Amarelo ou Vermelho contra o bid — e rejeita recomendações de condado vermelho ou desconhecido.",
@@ -273,7 +280,7 @@ const I18N = {
       "U.S. Census ACS (2020–2024) e NOAA Storm Events (2020–2024) trazem pressões financeiras ligadas à idade dos imóveis e eventos climáticos — orientando tanto a decisão de mídia quanto a copy local.",
     pillar3Title: "Números Conferidos em Código",
     pillar3Text:
-      "Cada número citado pelo LLM é conferido contra as tabelas Parquet do Census ACS e da NOAA; divergências são corrigidas em código com trilha de auditoria registrada.",
+      "Cada número de condado que o LLM afirma como fato é conferido contra as tabelas Parquet do Census ACS e da NOAA; divergências são corrigidas em código com trilha de auditoria registrada.",
     pillar4Title: "Compliance e Revisão Humana",
     pillar4Text:
       "Checagens determinísticas garantem limites do Google Ads (30/90), regras de Fair Housing e avisos TCPA no SMS, enquanto uma pessoa revisa promessas sinalizadas, termos da oferta e premissas antes de publicar.",
@@ -285,27 +292,26 @@ const I18N = {
     colVerdict: "Semáforo",
     colBid: "Lance",
     colCpl: "Faixa de CPL",
-    colMaxCpc: "CPC Máx.",
+    colMaxCpc: "CPC Máx. Viável",
     colMath: "Explicação da Conta",
     loadingExamples: "Carregando conta do leilão…",
     assumptionsBadge: "Valores de Exemplo",
     assumptionsNote:
       "As faixas de CPC e conversão (CVR) neste benchmark pré-computado são valores de exemplo (Dallas $2–$4 CPC / 5–10% CVR; Pinellas $4.50–$9 CPC / 6–10% CVR; Cook $11–$15 CPC / 5–8% CVR), não dados ao vivo da plataforma de anúncios.",
-    correctionEyebrow: "Prova ao Vivo: Dados → Copy",
-    correctionTitle: "Pressões Reais → Copy Ancorada em Fatos",
-    correctedAuditedBadge: "Ancorado Censo + NOAA",
-    translationProofLead:
-      "Métricas locais auditadas guiam argumentos concretos de alívio financeiro nos anúncios e na LP — sem estatísticas frias nem clichês:",
-    tpFact1: "Imóveis de 1983 (B25035) · 102 Granizos (NOAA)",
-    tpCopy1: 'Anúncio / LP: "No Costly Repairs Needed · Skip Roof & Plumbing Updates"',
-    tpFact2: "42,69% Quitados · 26,6% Posse >25 Anos (B25081/B25038)",
-    tpCopy2: 'Anúncio / LP: "Fair Cash Offer · Zero Agent Fees · Own Timeline"',
-    tpFact3: "7,72% Vacância (B25002)",
-    tpCopy3: 'Follow-up / LP: "Avoid Ongoing Holding Costs & Empty-Home Upkeep"',
+    correctionEyebrow: "Dados → Copy",
+    correctionTitle: "Fatos do Condado → Copy de Anúncio",
+    panelBadgeSimulated: "Fatos do Censo · Copy Simulada",
+    panelBadgeLive: "Fatos do Censo · Copy do Modelo Real",
+    summaryNote: "O resumo comparativo é escrito pelo código a partir dos números calculados; o modelo apenas propõe o condado, e o código rejeita um vermelho ou desconhecido.",
+    auditPlanted: "Erro simulado: {model} plantado → {field} {source} (corrigido pelo código e registrado).",
+    auditCaught: "O código pegou o modelo: {model} → {field} {source} (corrigido e registrado).",
+    auditClean: "Números do condado conferidos com o registro oficial: {verified} bateram, {unverified} não verificados, nenhuma correção.",
+    panelFactsHeading: "Fatos entregues ao modelo redator:",
+    panelCopyHeading: "Copy de anúncio no mesmo pacote:",
     auditStripBadge: "🛡️ Auditoria",
     divisionTitle: "Divisão Explícita de Trabalho",
     roleAi: "IA (LLM)",
-    roleAiDesc: "Interpreta gatilhos locais; redige perguntas, anúncios RSA, landing page, SMS e e-mails.",
+    roleAiDesc: "Escolhe quais números do condado importam; redige perguntas, anúncios RSA, landing page, SMS e e-mails.",
     roleCode: "Código",
     roleCodeDesc:
       "Calcula CPL e CPC máx.; mantém a palavra final na recomendação; confere números contra NOAA/Census; aplica limites, TCPA e Fair Housing.",
@@ -318,6 +324,10 @@ const I18N = {
     tabPinellas: "Pinellas County, FL",
     tabCook: "Cook County, IL",
     tabLive: "Rodada ao Vivo",
+    noticeSimulated:
+      "Pacotes simulados: um modelo roteirizado, que faz o papel da IA, escolheu os números dos condados e escreveu a copy das campanhas, incluindo um erro de US$ 350.000 plantado para a checagem em código capturar. Os registros dos condados e a conta do leilão vêm de dados e código reais. A Rodada ao Vivo chama o modelo real e exige código de acesso.",
+    noticeLive:
+      "Pacotes pré-computados: saída salva dos modelos reais da Anthropic, gerada em {date}. Os registros dos condados e a conta do leilão vêm de dados e código reais. A Rodada ao Vivo chama os modelos de novo e exige código de acesso.",
     copyMarkdown: "Copiar como Markdown",
     copiedMarkdown: "Copiado!",
     copyFailed: "Falha ao copiar",
@@ -375,13 +385,13 @@ const I18N = {
     sourceLabel: "Fonte:",
     fieldLabel: "Campo:",
     valueLabel: "Valor verificado:",
-    auditDelta: "Correção auditada: LLM gerou {llm} → Fonte oficial {source}",
+    auditDelta: "Correção auditada: modelo gerou {llm} → Fonte oficial {source}",
     questionsTitle: "Perguntas de Qualificação",
     whyLabel: "Por que importa:",
     adsTitle: "Anúncios Responsivos de Pesquisa (Google Ads)",
-    adStrengthBadge: "🟢 Google RSA: Ad Strength Excelente (5 Ângulos · 3 Descrições · 0 Violações)",
-    adsTranslationTitle: "Mecanismo de Translação de Dados em Copy",
-    adsTranslationDesc: "Dados do Censo (imóveis antigos) e NOAA (tempestades) são convertidos em alívio financeiro para o proprietário: zero custos com reformas, sem obras no telhado e sem comissões de corretagem.",
+    adCountsBadge: "{headlines} títulos · {descriptions} descrições · {over} acima do limite de caracteres",
+    adsTranslationTitle: "Dos Dados do Condado à Copy",
+    adsTranslationDesc: "Pelo desenho, os fatos do condado são enviados ao modelo redator, que os transforma em ângulos de alívio para o vendedor, como reparos, comissões e prazo.",
     headlinesHeading: "Títulos (máx. 30 caracteres)",
     descriptionsHeading: "Descrições (máx. 90 caracteres)",
     charsUnit: "caract.",
@@ -441,12 +451,12 @@ const I18N = {
     progressTitle: "Progresso do Pipeline ao Vivo",
     fallbackExamplesBtn: "Explorar Exemplos Pré-Computados",
     stages: {
-      loading_data: "1. Carregando Dados do Condado",
-      interpreting_triggers: "2. Interpretando Gatilhos",
-      verifying_numbers: "3. Verificando Números",
-      drafting_copy: "4. Redigindo Copy",
-      checking_compliance: "5. Checando Compliance",
-      computing_economics: "6. Calculando Economia Unitária",
+      computing_economics: "1. Calculando Economia Unitária",
+      loading_data: "2. Carregando Dados do Condado",
+      interpreting_triggers: "3. Interpretando Gatilhos",
+      verifying_numbers: "4. Verificando Números",
+      drafting_copy: "5. Redigindo Copy",
+      checking_compliance: "6. Checando Compliance",
     },
     apiUnconfiguredNotice:
       "A URL da API ao vivo não está configurada em web/config.json (apiUrl está vazio). Os condados pré-computados funcionam offline; clicar em Rodar Campanha ao Vivo tentará /v1/campaigns/stream na mesma origem ou oferecerá retorno aos exemplos.",
@@ -701,49 +711,69 @@ function renderAuctionMathTable() {
   }
 }
 
-function renderCorrectionCallout() {
+function isSimulatedExamples() {
+  return state.examples?.source !== "live";
+}
+
+function renderSourceNotices() {
+  if (!state.examples) return;
+  const simulated = isSimulatedExamples();
+  const vars = { date: state.examples.generated_at || "" };
+  $("sourcePill").textContent = t(simulated ? "pillSimulated" : "pillLive");
+  $("sourceNotice").textContent = t(simulated ? "noticeSimulated" : "noticeLive", vars);
+  $("panelSourceBadge").textContent = t(simulated ? "panelBadgeSimulated" : "panelBadgeLive");
+  $("assumptionsText").textContent = `${t("assumptionsNote")} ${t("summaryNote")}`;
+}
+
+function fillPanelList(container, className, texts) {
+  clearNode(container);
+  for (const text of texts) {
+    const row = el("div", "translation-proof-row");
+    row.appendChild(el("span", className, text));
+    container.appendChild(row);
+  }
+}
+
+function renderDataToCopy() {
+  const campaign = getCampaignsList()[0];
+  if (!campaign) return;
+  const facts = (campaign.facts || []).filter((f) => f.status !== "unverified");
+  const ads = campaign.assets?.ad_copy || {};
+  const copy = [...(ads.headlines || []).slice(1, PANEL_ITEMS), ...(ads.descriptions || []).slice(-1)];
+  $("correctionCounty").textContent = `${campaign.county_name} (FIPS ${campaign.county_fips})`;
+  fillPanelList($("panelFacts"), "tp-fact", facts.slice(0, PANEL_ITEMS).map((f) => f.claim));
+  fillPanelList($("panelCopy"), "tp-copy", copy.map((item) => item.text));
+}
+
+function formatFigure(field, value) {
+  if (field.endsWith("_usd")) return `$${Number(value).toLocaleString("en-US")}`;
+  if (field.endsWith("_pct")) return `${value}%`;
+  return String(value);
+}
+
+function countFacts(campaigns) {
+  const facts = campaigns.flatMap((c) => c.facts || []);
+  const unverified = facts.filter((f) => f.status === "unverified").length;
+  return { verified: facts.length - unverified, unverified };
+}
+
+function renderAuditStrip() {
   const campaigns = getCampaignsList();
-  let targetCampaign = null;
-  let targetCorrection = null;
-
-  for (const camp of campaigns) {
-    if (Array.isArray(camp.corrections) && camp.corrections.length > 0) {
-      targetCampaign = camp;
-      targetCorrection = camp.corrections[0];
-      break;
-    }
+  if (campaigns.length === 0) return;
+  const correction = campaigns
+    .flatMap((c) => c.corrections || [])
+    .find((c) => c.source_value !== null);
+  if (!correction) {
+    $("auditStripText").textContent = t("auditClean", countFacts(campaigns));
+    return;
   }
-
-  if (!targetCampaign || !targetCorrection) return;
-
-  const matchingFact = Array.isArray(targetCampaign.facts)
-    ? targetCampaign.facts.find((f) => f.field === targetCorrection.field)
-    : null;
-
-  const isCurrency = targetCorrection.field === "median_home_value_usd";
-  const llmDisplay = isCurrency
-    ? `$${Number(targetCorrection.llm_value).toLocaleString("en-US")}`
-    : String(targetCorrection.llm_value);
-  const srcDisplay = isCurrency
-    ? `$${Number(targetCorrection.source_value).toLocaleString("en-US")}`
-    : String(targetCorrection.source_value);
-
-  const defaultSource = isCurrency
-    ? "U.S. Census Bureau ACS (Table B25077)"
-    : "NOAA Storm Events 2020-2024";
-
-  $("correctionCounty").textContent = `${targetCampaign.county_name} (FIPS ${targetCampaign.county_fips})`;
-
-  const auditEl = $("auditStripText");
-  if (auditEl) {
-    const fieldShort = isCurrency
-      ? (state.lang === "pt" ? "Censo B25077" : "Census B25077")
-      : `${targetCorrection.field} (${matchingFact?.source || defaultSource})`;
-    auditEl.textContent =
-      state.lang === "pt"
-        ? `Código corrigiu LLM ${llmDisplay} → ${fieldShort} ${srcDisplay} (auditado e registrado).`
-        : `Code caught LLM ${llmDisplay} → ${fieldShort} ${srcDisplay} (auto-corrected & logged).`;
-  }
+  const insight = METRIC_INSIGHTS[correction.field];
+  const shortName = state.lang === "pt" ? insight?.shortNamePt : insight?.shortNameEn;
+  $("auditStripText").textContent = t(isSimulatedExamples() ? "auditPlanted" : "auditCaught", {
+    field: shortName || correction.field,
+    model: formatFigure(correction.field, correction.llm_value),
+    source: formatFigure(correction.field, correction.source_value),
+  });
 }
 
 function selectCountyFromTable(fips) {
@@ -842,9 +872,9 @@ const METRIC_INSIGHTS = {
     linkLabelEn: "Open interactive table (Census Reporter) ↗",
     linkLabelPt: "Abrir tabela interativa (Census Reporter) ↗",
     whyEn:
-      "Homeowners without a bank mortgage have 100% equity with zero lender payoff requirements. This gives them full flexibility to accept an as-is cash offer with quick 7–14 day closing.",
+      "Homeowners without a mortgage have no lender payoff to clear, which can make an as-is cash offer simpler to accept. Other liens may still apply.",
     whyPt:
-      "Proprietários sem hipoteca bancária têm 100% do patrimônio líquido livre sem saldo devedor a quitar. Isso garante total flexibilidade para aceitar ofertas à vista com fechamento rápido em 7 a 14 dias.",
+      "Proprietários sem hipoteca não têm saldo com o banco a quitar, o que pode simplificar o aceite de uma oferta à vista pelo imóvel como está. Outros ônus ainda podem existir.",
   },
   owner_long_tenure_pct: {
     nameEn: "U.S. Census Bureau ACS (Table B25038)",
@@ -856,9 +886,9 @@ const METRIC_INSIGHTS = {
     linkLabelEn: "Open interactive table (Census Reporter) ↗",
     linkLabelPt: "Abrir tabela interativa (Census Reporter) ↗",
     whyEn:
-      "Homeowners of 20+ years frequently carry deferred maintenance, aging roofs/systems, or life transitions (probate/retirement). An as-is sale eliminates $30k–$80k in retail remodeling costs.",
+      "Long-time owners may have deferred maintenance or life transitions (probate, retirement), which can make an as-is sale attractive.",
     whyPt:
-      "Famílias no imóvel há mais de 20 anos frequentemente acumulam manutenções pendentes ou transições de vida (aposentadoria/herança). Vender no estado atual elimina $30k–$80k em reformas.",
+      "Quem está no imóvel há muito tempo pode ter manutenções pendentes ou transições de vida (aposentadoria, herança), o que pode tornar atraente a venda no estado atual.",
   },
   median_year_built: {
     nameEn: "U.S. Census Bureau ACS (Table B25035)",
@@ -870,9 +900,9 @@ const METRIC_INSIGHTS = {
     linkLabelEn: "Open interactive table (Census Reporter) ↗",
     linkLabelPt: "Abrir tabela interativa (Census Reporter) ↗",
     whyEn:
-      "Older housing stock correlates with aging electrical, plumbing, and structural components that fail buyer mortgage inspections, strongly favoring cash buyers who waive repairs.",
+      "Older homes can have aging electrical, plumbing and structural components that complicate financed purchases, which may favor cash buyers.",
     whyPt:
-      "Imóveis mais antigos acumulam desgaste estrutural e reprovam em vistorias de bancos, favorecendo compradores que compram à vista sem exigir reformas prévias.",
+      "Imóveis mais antigos podem ter desgaste elétrico, hidráulico e estrutural que complica a compra financiada, o que pode favorecer compradores à vista.",
   },
   vacancy_pct: {
     nameEn: "U.S. Census Bureau ACS (Table B25002)",
@@ -884,9 +914,9 @@ const METRIC_INSIGHTS = {
     linkLabelEn: "Open interactive table (Census Reporter) ↗",
     linkLabelPt: "Abrir tabela interativa (Census Reporter) ↗",
     whyEn:
-      "Unoccupied properties generate zero income while accumulating property taxes, insurance, and deterioration, creating urgency for motivated sellers to liquidate quickly.",
+      "Vacant properties can keep accumulating property taxes, insurance and deterioration, which may create urgency to sell.",
     whyPt:
-      "Casas desocupadas não geram renda e continuam acumulando IPTU local, seguro e desgaste físico, criando forte motivação para venda rápida à vista.",
+      "Imóveis vagos podem continuar acumulando imposto, seguro e desgaste, o que pode criar urgência para vender.",
   },
   hail_reports_1in: {
     nameEn: "NOAA Storm Events Database (2020–2024)",
@@ -898,11 +928,11 @@ const METRIC_INSIGHTS = {
     linkLabelEn: "Open official NOAA Storm Events database ↗",
     linkLabelPt: "Abrir base oficial NOAA de Tempestades ↗",
     whyEn:
-      "Severe hail (>= 1.0 inch) damages roofs and siding. Homeowners facing insurance deductibles or out-of-pocket restoration costs often prefer an immediate as-is cash sale.",
+      "Severe hail (>= 1.0 inch) damages roofs and siding. Owners facing insurance deductibles or repair costs may prefer an as-is cash sale.",
     whyPt:
-      "Granizo severo perfura telhados e danifica fachadas. Proprietários sem verba para franquia de seguro ou reformas preferem vender a casa à vista no estado em que se encontra.",
+      "Granizo severo perfura telhados e danifica fachadas. Proprietários diante de franquia de seguro ou custos de reparo podem preferir vender à vista no estado atual.",
   },
-  wind_reports_50kt: {
+  severe_wind_reports: {
     nameEn: "NOAA Storm Events Database (2020–2024)",
     namePt: "Base de Tempestades da NOAA (2020–2024)",
     shortNameEn: "NOAA High Wind",
@@ -912,11 +942,11 @@ const METRIC_INSIGHTS = {
     linkLabelEn: "Open official NOAA Storm Events database ↗",
     linkLabelPt: "Abrir base oficial NOAA de Tempestades ↗",
     whyEn:
-      "Gale-force winds cause structural damage and fallen trees, leading owners to seek fast cash liquidation over lengthy insurance restoration delays.",
+      "Gale-force winds cause structural damage and fallen trees, which may lead owners to consider a cash sale instead of waiting for repairs.",
     whyPt:
-      "Vendavais severos causam destelhamento e danos estruturais, levando proprietários a buscar liquidação rápida em vez de aguardar restaurações demoradas.",
+      "Vendavais severos causam destelhamento e danos estruturais, o que pode levar proprietários a considerar a venda à vista em vez de esperar os reparos.",
   },
-  tropical_storm_events: {
+  tropical_events: {
     nameEn: "NOAA & NWS Zone Weather Database",
     namePt: "Base Meteorológica NOAA & NWS",
     shortNameEn: "NOAA Coastal",
@@ -926,9 +956,9 @@ const METRIC_INSIGHTS = {
     linkLabelEn: "Open official NOAA Storm Events database ↗",
     linkLabelPt: "Abrir base oficial NOAA de Tempestades ↗",
     whyEn:
-      "Tropical storm and hurricane exposure creates flood and wind risks, prompting owners in coastal counties to capitalize on equity via quick off-market sales.",
+      "Tropical storm and hurricane exposure creates flood and wind risks, which may prompt owners in coastal counties to consider an off-market sale.",
     whyPt:
-      "Exposição a furacões e tempestades tropicais cria riscos recorrentes de inundação e vento, acelerando a decisão de venda de proprietários em áreas costeiras.",
+      "Exposição a furacões e tempestades tropicais cria riscos recorrentes de inundação e vento, o que pode pesar na decisão de venda de proprietários em áreas costeiras.",
   },
 };
 
@@ -1110,7 +1140,7 @@ function renderReviewAlertBanner(campaign) {
 function getHeadlineAngle(text, idx) {
   const tLower = (text || "").toLowerCase();
   if (/repair|obra|reform|costly/i.test(tLower)) {
-    return { en: "Aging Stock Relief (ACS)", pt: "Alívio Imóveis Antigos (ACS)" };
+    return { en: "Repair Relief", pt: "Alívio de Reformas" };
   }
   if (/fee|agent|delay|comiss|taxa/i.test(tLower)) {
     return { en: "Zero Commissions", pt: "Zero Corretagem" };
@@ -1119,7 +1149,7 @@ function getHeadlineAngle(text, idx) {
     return { en: "Seller Timeline Control", pt: "Controle de Prazo" };
   }
   if (/storm|hail|wind|tempest|graniz/i.test(tLower)) {
-    return { en: "Storm Resilience (NOAA)", pt: "Resiliência a Danos (NOAA)" };
+    return { en: "Storm Damage", pt: "Danos de Tempestade" };
   }
   if (/roof|telhad/i.test(tLower)) {
     return { en: "Full Roof Replacement", pt: "Troca Total de Telhado" };
@@ -1139,7 +1169,7 @@ function getDescriptionAngle(text, idx) {
     return { en: "Holding Costs & Speed", pt: "Custos de Posse e Rapidez" };
   }
   if (/storm|hail|wind|weather|tempest/i.test(tLower)) {
-    return { en: "Weather Damage Resilience", pt: "Danos Climáticos (NOAA)" };
+    return { en: "Weather Damage", pt: "Danos Climáticos" };
   }
   if (/insurance|ajustad|segur/i.test(tLower)) {
     return { en: "Insurance Claims Support", pt: "Apoio com Seguradora" };
@@ -1147,12 +1177,23 @@ function getDescriptionAngle(text, idx) {
   return { en: "Direct Cash Proposal", pt: "Proposta Direta à Vista" };
 }
 
+function adCountsBadge(campaign) {
+  const { headlines = [], descriptions = [] } = campaign.assets?.ad_copy || {};
+  const isOver = (limit) => (item) => (item.text || "").length > limit;
+  const over =
+    headlines.filter(isOver(LIMITS.headline)).length +
+    descriptions.filter(isOver(LIMITS.description)).length;
+  const tone = over === 0 ? "badge-green" : "badge-red";
+  const counts = { headlines: headlines.length, descriptions: descriptions.length, over };
+  return el("span", `badge ${tone} badge-ad-strength`, t("adCountsBadge", counts));
+}
+
 function renderAdsSection(campaign) {
   const section = el("section", "pkg-section");
   const head = el("div", "pkg-section-head");
   head.appendChild(el("h4", "pkg-section-title", t("adsTitle")));
 
-  head.appendChild(el("span", "badge badge-green badge-ad-strength", t("adStrengthBadge")));
+  head.appendChild(adCountsBadge(campaign));
 
   const adReviewItems = (campaign.needs_human_review || []).filter(
     (r) => r.item.startsWith("headline_") || r.item.startsWith("description_")
@@ -1569,11 +1610,12 @@ function renderActiveExample() {
 
 /* ------------------------------------------------------------------------------ Markdown Export */
 
-function campaignToMarkdown(campaign, inputAssumptions) {
+function campaignToMarkdown(campaign, inputAssumptions, simulated) {
   if (!campaign) return "";
   const econ = campaign.unit_economics || {};
   const lines = [];
   lines.push(`# ${campaign.county_name} (FIPS ${campaign.county_fips})`);
+  if (simulated) lines.push("- **Source:** simulated model output (pre-computed demo)");
   lines.push(`- **Vertical:** ${campaign.vertical}`);
   lines.push(`- **Traffic Light Verdict:** ${String(econ.verdict || "").toUpperCase()}`);
   lines.push("");
@@ -1601,7 +1643,7 @@ function campaignToMarkdown(campaign, inputAssumptions) {
     lines.push("");
     lines.push("### Automated Corrections");
     for (const c of campaign.corrections) {
-      lines.push(`- \`${c.field}\`: LLM \`${c.llm_value}\` -> Official \`${c.source_value}\` (${c.reason})`);
+      lines.push(`- \`${c.field}\`: Model \`${c.llm_value}\` -> Official \`${c.source_value}\` (${c.reason})`);
     }
   }
   lines.push("");
@@ -1663,8 +1705,8 @@ function campaignToMarkdown(campaign, inputAssumptions) {
   return lines.join("\n");
 }
 
-async function copyCampaignMarkdown(button, campaign, inputAssumptions) {
-  const md = campaignToMarkdown(campaign, inputAssumptions);
+async function copyCampaignMarkdown(button, campaign, inputAssumptions, simulated = false) {
+  const md = campaignToMarkdown(campaign, inputAssumptions, simulated);
   if (!md) return;
   let ok = false;
   try {
@@ -2057,7 +2099,9 @@ async function onLiveFormSubmit(event) {
 
 function renderAllDynamic() {
   renderAuctionMathTable();
-  renderCorrectionCallout();
+  renderSourceNotices();
+  renderDataToCopy();
+  renderAuditStrip();
   renderActiveExample();
   renderProgressList();
   if (state.liveCampaign) {
@@ -2114,7 +2158,7 @@ function bindEvents() {
     const campaigns = getCampaignsList();
     const active = campaigns.find((c) => c.county_fips === state.activeCountyFips);
     const inputs = state.examples?.canonical_inputs?.[state.activeCountyFips] || null;
-    copyCampaignMarkdown($("copyMarkdownBtn"), active, inputs);
+    copyCampaignMarkdown($("copyMarkdownBtn"), active, inputs, isSimulatedExamples());
   });
 
   $("copyLiveMarkdownBtn").addEventListener("click", () => {

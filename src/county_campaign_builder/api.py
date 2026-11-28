@@ -3,8 +3,12 @@
 import hmac
 import json
 import logging
+import queue
+import threading
 import time
 from collections.abc import Iterator, Mapping
+from contextlib import suppress
+from dataclasses import replace
 from typing import Annotated, NoReturn
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
@@ -38,14 +42,6 @@ STREAM_ERROR_MESSAGE = "campaign_failed"
 # global daily quota of legitimate live traffic.
 MAX_FAILED_CODES_PER_MINUTE = 5
 FAILED_CODES_DAILY_CAP = 1_000_000
-PROGRESS_STAGES: tuple[str, ...] = (
-    "loading_data",
-    "interpreting_triggers",
-    "verifying_numbers",
-    "drafting_copy",
-    "checking_compliance",
-    "computing_economics",
-)
 
 CampaignRequest = CampaignInput | MultiCountyInput
 CampaignResponse = CountyCampaign | CampaignComparison
@@ -192,26 +188,30 @@ def _stream_frames(
     body: CampaignRequest,
     mode: str,
 ) -> Iterator[str]:
+    """Run the pipeline on a worker thread and emit each stage as soon as it is reported."""
     started = time.monotonic()
-    fips_list = [body.county_fips] if isinstance(body, CampaignInput) else body.county_fips_list
-    for fips in fips_list:
-        yield _progress_frame(fips, PROGRESS_STAGES[0])
+    frames: queue.Queue[str | None] = queue.Queue()
+    outcome: list[CampaignResponse] = []
 
-    try:
-        result = _execute_campaign(body, deps)
-    except Exception:
-        log_event("campaign_failed", 200, mode, started, body)
-        yield _frame("error", json.dumps({"error": STREAM_ERROR_MESSAGE}))
-        return
+    def _report(fips: str, stage: str) -> None:
+        frames.put(_progress_frame(fips, stage))
 
-    if _has_fatal_pipeline_failure(result):
+    def _run() -> None:
+        try:
+            with suppress(Exception):
+                outcome.append(_execute_campaign(body, replace(deps, on_stage=_report)))
+        finally:
+            frames.put(None)
+
+    threading.Thread(target=_run, daemon=True).start()
+    while (frame := frames.get()) is not None:
+        yield frame
+
+    result = outcome[0] if outcome else None
+    if result is None or _has_fatal_pipeline_failure(result):
         log_event("campaign_failed", 200, mode, started, body, result)
         yield _frame("error", json.dumps({"error": STREAM_ERROR_MESSAGE}))
         return
-
-    for fips in fips_list:
-        for stage in PROGRESS_STAGES[1:]:
-            yield _progress_frame(fips, stage)
 
     log_event("campaign_ok", 200, mode, started, body, result)
     yield _frame("done", result.model_dump_json())

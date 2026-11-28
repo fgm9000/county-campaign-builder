@@ -172,8 +172,8 @@ Structured Output Requirements:
    - cta_text: action-oriented call-to-action button text.
    - bullet_points: 4 to 5 homeowner benefit bullet points addressing real burdens
      (as-is purchase, skipping costly updates on aging systems, zero commissions,
-     7-14 day close, local specialist). Do NOT paste raw census or demographic
-     percentages here; keep bullets homeowner-facing.
+     closing on the seller's schedule, local specialist). Do NOT paste raw census
+     or demographic percentages here; keep bullets homeowner-facing.
    - consent_disclosure: TCPA written-consent statement placed by the form that
      MUST include all three required phrases (case-insensitive): "automated",
      "not a condition", and "stop" (for example: consent to receive automated
@@ -201,6 +201,10 @@ Mandatory Fair Housing & Compliance Rules:
 - Ground all local claims in the Verified Local Facts above; NEVER invent numbers.
 - Avoid unverifiable promises (e.g., guaranteed outcomes, free roof, or fixed
   closing-day guarantees).
+- Never state a number of days or hours to close or to receive an offer, or a
+  commission percentage.
+- Never leave bracketed blanks such as [contact number]; omit details you do not
+  have.
 ```
 
 ---
@@ -246,6 +250,10 @@ Compliance & Grounding Rules:
 - Follow Fair Housing rules: no discriminatory preferences, familial status limits,
   or blockbusting language.
 - Avoid unverifiable guarantees or promises.
+- Never state a number of days or hours to close or to receive an offer, or a
+  commission percentage.
+- Never leave bracketed blanks such as [contact number]; omit details you do not
+  have.
 ```
 
 ---
@@ -307,8 +315,9 @@ County Summary 3:
 County: Cook County, Illinois (FIPS 17031) | Vertical: Motivated seller (cash offer) | Verdict: RED | Bid: $125.00 | Best CPL: $137.50 | Worst CPL: $300.00 | Max Viable CPC: $6.25 | Triggers: hail_reports_1in=94 (NOAA Storm Events 2020-2024), severe_wind_reports=455 (NOAA Storm Events 2020-2024), tropical_events=0 (NOAA Storm Events 2020-2024), median_year_built=1961 (U.S. Census Bureau ACS 2020-2024), vacancy_pct=7.74% (U.S. Census Bureau ACS 2020-2024), owner_long_tenure_pct=31.24% (U.S. Census Bureau ACS 2020-2024), free_and_clear_pct=37.61% (U.S. Census Bureau ACS 2020-2024)
 
 Task:
-Write a concise executive summary comparing these counties and recommending which
-county should be prioritized for campaign launch.
+Write an executive summary of at most 120 words comparing these counties and
+recommending which county should be prioritized for campaign launch. Use plain
+text without Markdown, headings or bullet symbols.
 
 Your comparison MUST address:
 1. Unit Economics (Traffic Light): compare green, yellow, and red verdicts,
@@ -322,6 +331,9 @@ Your comparison MUST address:
 Rules:
 - Base your analysis strictly on the summaries above.
 - NEVER invent numbers, alter traffic-light verdicts, or extrapolate metrics.
+- NEVER promise profit or outcomes (no 'guarantee' and no 'no risk'): a verdict
+  only compares example inputs with the bid.
+- Do not draw conclusions the figures do not show, such as turnover or distress.
 ```
 
 ---

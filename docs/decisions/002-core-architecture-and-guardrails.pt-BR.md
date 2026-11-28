@@ -15,7 +15,7 @@ O grafo principal faz o fan-out (`Send`) dos condados e termina em `compare_coun
 **Guardrails:**
 | Risco | Proteção (código) |
 |---|---|
-| Número inventado ou errado | Todo número citado precisa ter `field` e `value`. O código compara com a tabela do condado; o que diverge é corrigido para o valor da fonte e registrado em `corrections`, e o que não tem campo de origem é removido |
+| Número inventado ou errado | Todo número citado precisa ter `field` e `value`. O código compara com a tabela do condado; o que diverge é corrigido para o valor da fonte e registrado em `corrections`, o que não tem campo de origem é marcado `unverified` e fica fora da redação, e a frase de todo fato conferido é escrita pelo código a partir do registro oficial |
 | Conta errada | A conta do leilão é só do código: CPL = CPC ÷ conversão; CPC máximo = lance × conversão; semáforo pelas faixas |
 | Anúncio fora do limite | Títulos ≤ 30 caracteres e descrições ≤ 90, contados pelo código |
 | SMS sem consentimento ou saída | Regra TCPA: SMS precisa identificar o remetente e trazer opt-out ("Reply STOP"); limite de 160 caracteres por segmento |

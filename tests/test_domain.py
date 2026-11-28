@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from county_campaign_builder.county_data import CountyRecord
 from county_campaign_builder.domain import (
+    FIELD_LABELS,
     ComplianceConfig,
     HumanReviewRule,
     TcpaRule,
@@ -194,6 +195,18 @@ def test_verify_numeric_facts_all_outcomes() -> None:
     assert verified[5].value == 7.5
     assert verified[6].value == 1
 
+    # Checked facts never keep model wording; unbacked ones keep it and stay out of drafting.
+    assert verified[0].claim.startswith("Hail reports of 1 inch or larger in ")
+    assert verified[4].claim == "Unknown field"
+    assert verified[2].claim == (
+        f"Severe wind reports (50+ kt) in {county.county_name}, "
+        f"{county.years_covered}: 22 (official record)"
+    )
+    assert verified[3].claim == (
+        f"Owner households that moved in before 2000 in {county.county_name}: "
+        f"38.15% (official record)"
+    )
+
     assert len(corrections) == 5
     assert corrections[0].field == "severe_wind_reports"
     assert corrections[0].llm_value == 25
@@ -368,3 +381,72 @@ def test_match_qualification_questions_all_topics_partial_and_unmatched(
         "decision_maker",
         "reason_for_selling",
     ]
+
+
+@pytest.mark.parametrize(
+    "model_wording",
+    [
+        "102 hail reports over 4 years create urgent roof damage claims.",
+        "Median home built in 1,983",
+        "Many homes here are old",
+    ],
+)
+def test_fact_sentence_is_always_written_from_the_official_record(model_wording: str) -> None:
+    county = _make_county_record(median_year_built=1983)
+    fact = NumericFact(
+        claim=model_wording, field="median_year_built", value=1983, source="Census ACS"
+    )
+
+    verified, corrections = verify_numeric_facts([fact], county)
+
+    assert verified[0].status == "verified"
+    assert verified[0].claim == (
+        f"Median year homes were built in {county.county_name}: 1983 (official record)"
+    )
+    assert corrections == []
+
+
+def test_every_numeric_county_field_has_a_plain_label() -> None:
+    county = _make_county_record()
+    numeric = {
+        name for name in CountyRecord.model_fields if not isinstance(getattr(county, name), str)
+    }
+
+    assert numeric <= set(FIELD_LABELS)
+
+
+@pytest.mark.parametrize(
+    "promise",
+    [
+        "Close in 7–14 Days",
+        "Close in as few as 7-14 days. No hidden fees or repair requests.",
+        "Close in as little as 7–14 days, or on the timeline that works for you",
+        "Fast closing—typically 7-14 days",
+        "We close in days, not months.",
+        "Cash Offer in 24 Hours",
+        "No agent commission (saves 5–6%)",
+        "Zero real estate commissions or closing fees",
+        "Sell without paying agent fees",
+        "Green unit economics guarantee profitability",
+        "Launch now with no optimization risk",
+    ],
+)
+def test_offer_promises_seen_in_real_output_go_to_human_review(promise: str) -> None:
+    items = detect_human_review_triggers(promise, "headline_1", load_compliance_config())
+
+    assert [item.rule_id for item in items] == ["review-offer-terms"]
+
+
+@pytest.mark.parametrize(
+    "plain",
+    [
+        "No Costly Repairs Needed",
+        "No showings, no open houses, no contingencies",
+        "Are you looking to close within 30 days, 60 days, or do you have more flexibility?",
+        "Sell on your exact timeline.",
+        "Consent is not a condition of purchase. Reply STOP to opt out.",
+        "Owner-occupied homes owned free and clear: 42.69%",
+    ],
+)
+def test_plain_wording_is_not_sent_to_human_review(plain: str) -> None:
+    assert detect_human_review_triggers(plain, "headline_1", load_compliance_config()) == []

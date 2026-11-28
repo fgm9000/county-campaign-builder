@@ -156,8 +156,8 @@ def build_ads_and_lp_prompt(
         "   - cta_text: action-oriented call-to-action button text.\n"
         "   - bullet_points: 4 to 5 homeowner benefit bullet points addressing real burdens\n"
         "     (as-is purchase, skipping costly updates on aging systems, zero commissions,\n"
-        "     7-14 day close, local specialist). Do NOT paste raw census or demographic\n"
-        "     percentages here; keep bullets homeowner-facing.\n"
+        "     closing on the seller's schedule, local specialist). Do NOT paste raw census\n"
+        "     or demographic percentages here; keep bullets homeowner-facing.\n"
         "   - consent_disclosure: TCPA written-consent statement placed by the form that\n"
         '     MUST include all three required phrases (case-insensitive): "automated",\n'
         '     "not a condition", and "stop" (for example: consent to receive automated\n'
@@ -182,7 +182,11 @@ def build_ads_and_lp_prompt(
         '  "sell before values decline", or "new residents are moving in").\n'
         "- Ground all local claims in the Verified Local Facts above; NEVER invent numbers.\n"
         "- Avoid unverifiable promises (e.g., guaranteed outcomes, free roof, or fixed\n"
-        "  closing-day guarantees)."
+        "  closing-day guarantees).\n"
+        "- Never state a number of days or hours to close or to receive an offer, or a\n"
+        "  commission percentage.\n"
+        "- Never leave bracketed blanks such as [contact number]; omit details you do not\n"
+        "  have."
     )
 
 
@@ -221,7 +225,11 @@ def build_followup_prompt(
         "Compliance & Grounding Rules:\n"
         "- Follow Fair Housing rules: no discriminatory preferences, familial status limits,\n"
         "  or blockbusting language.\n"
-        "- Avoid unverifiable guarantees or promises."
+        "- Avoid unverifiable guarantees or promises.\n"
+        "- Never state a number of days or hours to close or to receive an offer, or a\n"
+        "  commission percentage.\n"
+        "- Never leave bracketed blanks such as [contact number]; omit details you do not\n"
+        "  have."
     )
 
 
@@ -282,8 +290,9 @@ def build_comparison_prompt(campaign_summaries: Sequence[str]) -> str:
         "County Campaign Summaries:\n"
         f"{summaries_block}\n\n"
         "Task:\n"
-        "Write a concise executive summary comparing these counties and recommending which\n"
-        "county should be prioritized for campaign launch.\n\n"
+        "Write an executive summary of at most 120 words comparing these counties and\n"
+        "recommending which county should be prioritized for campaign launch. Use plain\n"
+        "text without Markdown, headings or bullet symbols.\n\n"
         "Your comparison MUST address:\n"
         "1. Unit Economics (Traffic Light): compare green, yellow, and red verdicts,\n"
         "   best-case vs. worst-case CPL relative to lead bid, and max viable CPC.\n"
@@ -294,5 +303,8 @@ def build_comparison_prompt(campaign_summaries: Sequence[str]) -> str:
         "   (especially if top candidates are yellow or red).\n\n"
         "Rules:\n"
         "- Base your analysis strictly on the summaries above.\n"
-        "- NEVER invent numbers, alter traffic-light verdicts, or extrapolate metrics."
+        "- NEVER invent numbers, alter traffic-light verdicts, or extrapolate metrics.\n"
+        "- NEVER promise profit or outcomes (no 'guarantee' and no 'no risk'): a verdict\n"
+        "  only compares example inputs with the bid.\n"
+        "- Do not draw conclusions the figures do not show, such as turnover or distress."
     )

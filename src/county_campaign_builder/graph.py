@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import operator
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, TypedDict
@@ -19,6 +20,7 @@ from county_campaign_builder.domain import (
     check_character_limit,
     detect_human_review_triggers,
     find_fair_housing_violations,
+    find_placeholders,
     load_compliance_config,
     load_verticals_config,
     match_qualification_questions,
@@ -62,6 +64,29 @@ from county_campaign_builder.settings import Settings
 _VERDICT_PRIORITY: dict[TrafficLight, int] = {"green": 0, "yellow": 1, "red": 2}
 
 
+# Stages in the order the county pipeline completes them.
+STAGE_ECONOMICS = "computing_economics"
+STAGE_LOADING = "loading_data"
+STAGE_TRIGGERS = "interpreting_triggers"
+STAGE_VERIFYING = "verifying_numbers"
+STAGE_DRAFTING = "drafting_copy"
+STAGE_COMPLIANCE = "checking_compliance"
+PROGRESS_STAGES: tuple[str, ...] = (
+    STAGE_ECONOMICS,
+    STAGE_LOADING,
+    STAGE_TRIGGERS,
+    STAGE_VERIFYING,
+    STAGE_DRAFTING,
+    STAGE_COMPLIANCE,
+)
+
+StageListener = Callable[[str, str], None]
+
+
+def _ignore_stage(_fips: str, _stage: str) -> None:
+    """Default listener: nobody is watching the pipeline progress."""
+
+
 @dataclass(frozen=True)
 class CampaignDependencies:
     """Injected runtime dependencies for the county campaign pipeline."""
@@ -70,6 +95,7 @@ class CampaignDependencies:
     county_table: dict[str, CountyRecord]
     compliance_config: ComplianceConfig
     verticals_config: VerticalsConfig
+    on_stage: StageListener = _ignore_stage
 
 
 class CountyInputDict(TypedDict):
@@ -132,6 +158,11 @@ def create_default_dependencies(
     )
 
 
+def _find_text_violations(text: str, compliance: ComplianceConfig) -> list[str]:
+    """Rules every published text must pass: Fair Housing and no unfilled blanks."""
+    return [*find_fair_housing_violations(text, compliance), *find_placeholders(text)]
+
+
 def _validate_ad_text(
     text: str,
     *,
@@ -144,7 +175,7 @@ def _validate_ad_text(
     fits, length = check_character_limit(text, max_chars)
     if not fits:
         errors.append(f"{label} exceeds {max_chars} character limit ({length} chars).")
-    errors.extend(find_fair_housing_violations(text, compliance))
+    errors.extend(_find_text_violations(text, compliance))
     return errors
 
 
@@ -167,11 +198,11 @@ def _validate_landing_page_fields(
         *[(f"lp_bullet_{idx}", bullet) for idx, bullet in enumerate(bullet_points, start=1)],
     ]
     for item_id, value in named_fields:
-        violations = find_fair_housing_violations(value, compliance)
+        violations = _find_text_violations(value, compliance)
         if violations:
             failures.append((item_id, value, "; ".join(violations)))
 
-    consent_errors = list(find_fair_housing_violations(consent_disclosure, compliance))
+    consent_errors = _find_text_violations(consent_disclosure, compliance)
     missing_phrases = validate_consent_disclosure(consent_disclosure, compliance)
     if missing_phrases:
         consent_errors.append(
@@ -190,7 +221,7 @@ def _validate_sms_text(
 ) -> list[str]:
     """Validate an SMS message against TCPA and Fair Housing rules."""
     errors = validate_sms(text, brand_name, compliance)
-    errors.extend(find_fair_housing_violations(text, compliance))
+    errors.extend(_find_text_violations(text, compliance))
     return errors
 
 
@@ -201,12 +232,12 @@ def _validate_email_fields(
     body: str,
     compliance: ComplianceConfig,
 ) -> list[tuple[str, str, str]]:
-    """Return ``(item_id, current_text, reason)`` tuples for Fair Housing violations in an email."""
+    """Return ``(item_id, current_text, reason)`` tuples for any invalid email field."""
     failures: list[tuple[str, str, str]] = []
-    subject_violations = find_fair_housing_violations(subject, compliance)
+    subject_violations = _find_text_violations(subject, compliance)
     if subject_violations:
         failures.append((f"email_{email_index}_subject", subject, "; ".join(subject_violations)))
-    body_violations = find_fair_housing_violations(body, compliance)
+    body_violations = _find_text_violations(body, compliance)
     if body_violations:
         failures.append((f"email_{email_index}_body", body, "; ".join(body_violations)))
     return failures
@@ -219,6 +250,7 @@ def _interpret_and_verify_facts(
 ) -> tuple[list[NumericFact], list[NumericCorrection]]:
     """Run trigger interpretation and verify every numeric claim against the county record."""
     trigger_output = deps.model.interpret_triggers(county, vertical_config)
+    deps.on_stage(county.fips, STAGE_TRIGGERS)
     raw_facts = [
         NumericFact(
             claim=item.claim,
@@ -229,7 +261,9 @@ def _interpret_and_verify_facts(
         )
         for item in trigger_output.triggers
     ]
-    return verify_numeric_facts(raw_facts, county)
+    verified = verify_numeric_facts(raw_facts, county)
+    deps.on_stage(county.fips, STAGE_VERIFYING)
+    return verified
 
 
 def _draft_and_validate_ads_and_lp(
@@ -754,6 +788,7 @@ def run_county_pipeline(
             county_input["cpc_usd"],
             county_input["landing_cvr"],
         )
+        deps.on_stage(fips, STAGE_ECONOMICS)
 
         county = deps.county_table.get(fips)
         if county is None:
@@ -778,6 +813,7 @@ def run_county_pipeline(
                 unit_economics=unit_economics,
             )
 
+        deps.on_stage(fips, STAGE_LOADING)
         facts, corrections = _interpret_and_verify_facts(county, vertical_config, deps)
         grounded_facts = [fact for fact in facts if fact.status != "unverified"]
 
@@ -805,6 +841,7 @@ def run_county_pipeline(
             deps,
         )
 
+        deps.on_stage(fips, STAGE_DRAFTING)
         failed_items = [*ad_lp_failures, *followup_failures]
         if failed_items:
             ad_copy, landing_page, sms_messages, email_followups = _regenerate_failed_assets(
@@ -831,6 +868,7 @@ def run_county_pipeline(
             missing_topics=missing_topics,
             compliance=deps.compliance_config,
         )
+        deps.on_stage(fips, STAGE_COMPLIANCE)
 
         return CountyCampaign(
             county_fips=county.fips,
@@ -887,6 +925,24 @@ def _summarize_campaign(campaign: CountyCampaign) -> str:
     )
 
 
+def _county_line(campaign: CountyCampaign) -> str:
+    """One county in the comparison summary, built only from computed figures."""
+    name = f"{campaign.county_name} (FIPS {campaign.county_fips})"
+    if campaign.status != "success":
+        return f"{name}: no result."
+    econ = campaign.unit_economics
+    return (
+        f"{name}: {econ.verdict.upper()}, CPL ${econ.cpl_best_usd:.2f} to "
+        f"${econ.cpl_worst_usd:.2f} against a ${econ.bid_per_lead_usd:.2f} bid; "
+        f"max viable CPC ${econ.max_cpc_usd:.2f}."
+    )
+
+
+def _comparison_summary(campaigns: list[CountyCampaign], decision: str) -> str:
+    """Summary shown to the operator: county lines from code, then the decision."""
+    return "\n".join([*(_county_line(c) for c in campaigns), decision])
+
+
 def _fallback_comparison(campaigns: list[CountyCampaign], note: str) -> CampaignComparison:
     """Build a deterministic comparison when LLM comparison cannot run or is rejected."""
     successful = [campaign for campaign in campaigns if campaign.status == "success"]
@@ -902,9 +958,10 @@ def _fallback_comparison(campaigns: list[CountyCampaign], note: str) -> Campaign
         return CampaignComparison(
             campaigns=campaigns,
             recommended_county_fips=None,
-            summary=(
+            summary=_comparison_summary(
+                campaigns,
                 "No county recommended: all successful counties have a red "
-                f"unit-economics verdict. ({note})"
+                f"unit-economics verdict. ({note})",
             ),
         )
 
@@ -918,15 +975,16 @@ def _fallback_comparison(campaigns: list[CountyCampaign], note: str) -> Campaign
     return CampaignComparison(
         campaigns=campaigns,
         recommended_county_fips=best.county_fips,
-        summary=(
+        summary=_comparison_summary(
+            campaigns,
             f"Recommended county: {best.county_name} (FIPS {best.county_fips}) "
             f"with verdict {best.unit_economics.verdict} and worst-case CPL "
-            f"${best.unit_economics.cpl_worst_usd:.2f}. ({note})"
+            f"${best.unit_economics.cpl_worst_usd:.2f}. ({note})",
         ),
     )
 
 
-def _verify_comparison_recommendation(
+def verify_comparison_recommendation(
     ordered_campaigns: list[CountyCampaign],
     comp_output: ComparisonOutput,
 ) -> CampaignComparison:
@@ -956,7 +1014,11 @@ def _verify_comparison_recommendation(
     return CampaignComparison(
         campaigns=ordered_campaigns,
         recommended_county_fips=recommended,
-        summary=comp_output.summary,
+        summary=_comparison_summary(
+            ordered_campaigns,
+            f"Recommended for launch: {chosen.county_name}. The model proposed it and code "
+            "accepted it: the county ran successfully and its verdict is not red.",
+        ),
     )
 
 
@@ -1012,7 +1074,7 @@ def compile_campaign_graph(
                 )
             }
 
-        return {"comparison": _verify_comparison_recommendation(ordered_campaigns, comp_output)}
+        return {"comparison": verify_comparison_recommendation(ordered_campaigns, comp_output)}
 
     builder: StateGraph[OverallState, None, OverallState, OverallState] = StateGraph(OverallState)
     builder.add_node("run_county", run_county_node)

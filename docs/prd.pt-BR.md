@@ -66,6 +66,8 @@ Para cada condado, o pacote entrega:
 7. O código calcula a conta do leilão e o semáforo; monta a lista de revisão humana.
 8. Com os 3 condados, o código monta a tabela comparativa.
 
+**Revisão de 2026-11-27:** CPC e CVR aparecem na tela como valores de exemplo. O formulário web pede uma única estimativa de CVR (enviada como mínimo e máximo) e mostra onde ela se paga. Números sem lastro são marcados `unverified` em vez de removidos.
+
 **A conta do leilão (só no código):**
 - CPL = CPC ÷ conversão da LP.
 - CPC máximo que fecha = lance × conversão.

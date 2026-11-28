@@ -12,7 +12,7 @@
   <div class="top-utility">
     <div class="container top-utility-inner">
       <a href="https://github.com/fgm9000" class="utility-link" target="_blank" rel="noopener noreferrer" data-i18n="moreProjects">← More projects on GitHub</a>
-      <span class="utility-pill" data-i18n="zeroCostBadge">Pre-computed mode: zero API cost</span>
+      <span class="utility-pill" id="sourcePill">Pre-computed mode: zero API cost</span>
     </div>
   </div>
 
@@ -53,7 +53,7 @@
           Decide Which Counties Close on Margin Before Spending — Then Generate Verified Campaigns
         </h2>
         <p class="demo-hero-lead" data-i18n="heroLead">
-          In a pay-per-lead real estate business, a motivated-seller lead sells to real estate investors at a fixed bid — buying clicks where cost per lead exceeds that bid loses money. Before any spend, code evaluates target counties side by side (benchmarked on Dallas, TX; Pinellas, FL; and Cook, IL — across 3,222 U.S. counties) with CPL/max-CPC verdicts and U.S. Census ACS (2020–2024) + NOAA Storm Events (2020–2024) data on housing and weather-driven financial pressures. Only then does the LLM draft copy focused on those pressures, while code checks every cited number and compliance rule, and a person reviews before launch.
+          In a pay-per-lead real estate business, a motivated-seller lead sells to real estate investors at a fixed bid — buying clicks where cost per lead exceeds that bid loses money. Before any spend, code evaluates target counties side by side (benchmarked on Dallas, TX; Pinellas, FL; and Cook, IL — across 3,222 U.S. counties) with CPL/max-CPC verdicts and U.S. Census ACS (2020–2024) + NOAA Storm Events (2020–2024) data on housing and weather-driven financial pressures. Only then does the LLM draft copy focused on those pressures, while code checks the county figures cited as facts and the compliance rules, and a person reviews before launch.
         </p>
 
         <div class="demo-hero-pillars">
@@ -75,7 +75,7 @@
             <div class="pillar-icon">🛡️</div>
             <h3 class="pillar-title" data-i18n="pillar3Title">Code-Verified Facts</h3>
             <p class="pillar-text" data-i18n="pillar3Text">
-              Every number cited by the LLM is checked against local Parquet records from Census ACS and NOAA Storm Events; mismatches are corrected in code with a recorded audit trail.
+              Every county figure the LLM states as a fact is checked against local Parquet records from Census ACS and NOAA Storm Events; mismatches are corrected in code with a recorded audit trail.
             </p>
           </div>
           <div class="pillar-card">
@@ -114,7 +114,7 @@
                   <th scope="col" data-i18n="colVerdict">Verdict</th>
                   <th scope="col" data-i18n="colBid">Bid</th>
                   <th scope="col" data-i18n="colCpl">CPL Range</th>
-                  <th scope="col" data-i18n="colMaxCpc">Max CPC</th>
+                  <th scope="col" data-i18n="colMaxCpc">Max Viable CPC</th>
                   <th scope="col" data-i18n="colMath">Auction Math Explanation</th>
                 </tr>
               </thead>
@@ -129,52 +129,31 @@
           <p id="comparisonSummary" class="summary-callout" hidden></p>
           <div class="assumptions-callout" role="note">
             <span class="assumptions-badge" data-i18n="assumptionsBadge">Example Inputs</span>
-            <p class="assumptions-text" data-i18n="assumptionsNote">CPC and landing-page CVR ranges in this pre-computed benchmark are example inputs (Dallas $2–$4 CPC / 5–10% CVR; Pinellas $4.50–$9 CPC / 6–10% CVR; Cook $11–$15 CPC / 5–8% CVR), not live ad-platform market data.</p>
+            <p class="assumptions-text" id="assumptionsText">CPC and landing-page CVR ranges in this pre-computed benchmark are example inputs (Dallas $2–$4 CPC / 5–10% CVR; Pinellas $4.50–$9 CPC / 6–10% CVR; Cook $11–$15 CPC / 5–8% CVR), not live ad-platform market data.</p>
           </div>
         </article>
 
-        <!-- Right: Data-to-Copy Live Proof + Compact Fact Audit Shield -->
+        <!-- Right: Data to Copy + Compact Fact Audit Shield -->
         <aside class="card card-audit" aria-labelledby="correctionTitle">
           <div class="card-header">
             <div>
-              <span class="eyebrow" data-i18n="correctionEyebrow">Data-to-Copy Live Proof</span>
-              <h3 id="correctionTitle" class="card-title" data-i18n="correctionTitle">Real County Pressures → Grounded Copy</h3>
+              <span class="eyebrow" data-i18n="correctionEyebrow">Data to Copy</span>
+              <h3 id="correctionTitle" class="card-title" data-i18n="correctionTitle">County Facts → Ad Copy</h3>
             </div>
-            <span class="pill pill-primary" data-i18n="correctedAuditedBadge">Census + NOAA Grounded</span>
+            <span class="pill pill-primary" id="panelSourceBadge">Census Facts</span>
           </div>
 
           <div id="correctionBox" class="translation-proof-box">
             <p class="correction-county" id="correctionCounty">Dallas County, Texas (FIPS 48113)</p>
-            <p class="translation-proof-lead" data-i18n="translationProofLead">Verified county records steer concrete seller-relief copy across ads and landing pages — never raw stats or generic templates:</p>
-
-            <div class="translation-proof-list">
-              <div class="translation-proof-row">
-                <span class="tp-fact" data-i18n="tpFact1">1983 Build Year (B25035) · 102 Hail Reports (NOAA)</span>
-                <div class="tp-target">
-                  <span class="tp-arrow" aria-hidden="true">→</span>
-                  <span class="tp-copy" data-i18n="tpCopy1">Ad / LP: "No Costly Repairs Needed · Skip Roof &amp; Plumbing Updates"</span>
-                </div>
-              </div>
-              <div class="translation-proof-row">
-                <span class="tp-fact" data-i18n="tpFact2">42.69% Free &amp; Clear · 26.6% 25+ Yr Tenure (B25081/B25038)</span>
-                <div class="tp-target">
-                  <span class="tp-arrow" aria-hidden="true">→</span>
-                  <span class="tp-copy" data-i18n="tpCopy2">Ad / LP: "Fair Cash Offer · Zero Agent Fees · Sell On Your Own Timeline"</span>
-                </div>
-              </div>
-              <div class="translation-proof-row">
-                <span class="tp-fact" data-i18n="tpFact3">7.72% Vacancy Rate (B25002)</span>
-                <div class="tp-target">
-                  <span class="tp-arrow" aria-hidden="true">→</span>
-                  <span class="tp-copy" data-i18n="tpCopy3">Follow-up / LP: "Avoid Ongoing Holding Costs &amp; Empty-Home Upkeep"</span>
-                </div>
-              </div>
-            </div>
+            <p class="translation-proof-lead" data-i18n="panelFactsHeading">Facts handed to the drafting model:</p>
+            <div id="panelFacts" class="translation-proof-list"></div>
+            <p class="translation-proof-lead" data-i18n="panelCopyHeading">Ad copy in the same package:</p>
+            <div id="panelCopy" class="translation-proof-list"></div>
           </div>
 
           <div class="audit-strip" role="status">
             <span class="audit-strip-badge" data-i18n="auditStripBadge">🛡️ Fact Audit</span>
-            <p class="audit-strip-text" id="auditStripText">Code caught LLM $350,000 → Census B25077 $303,000 (auto-corrected &amp; logged).</p>
+            <p class="audit-strip-text" id="auditStripText">Loading fact check…</p>
           </div>
 
           <div class="division-panel">
@@ -182,7 +161,7 @@
             <dl class="division-list">
               <div class="division-item">
                 <dt class="division-role role-ai" data-i18n="roleAi">AI (LLM)</dt>
-                <dd data-i18n="roleAiDesc">Interprets local triggers; drafts questions, RSA ads, landing page, SMS, and emails.</dd>
+                <dd data-i18n="roleAiDesc">Chooses which county figures matter; drafts questions, RSA ads, landing page, SMS, and emails.</dd>
               </div>
               <div class="division-item">
                 <dt class="division-role role-code" data-i18n="roleCode">Code</dt>
@@ -231,6 +210,8 @@
 
       <!-- Pre-Computed County Deep Dive Panel -->
       <div id="panelExamples" role="tabpanel" aria-labelledby="tabCounty48113" class="tab-panel">
+        <p class="alert-banner alert-info" id="sourceNotice">Loading pre-computed packages…</p>
+
         <div class="package-toolbar">
           <div class="package-toolbar-info">
             <h3 id="activeCountyTitle" class="package-title">Dallas County, Texas</h3>
