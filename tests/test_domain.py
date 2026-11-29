@@ -182,6 +182,21 @@ def test_match_qualification_questions_all_topics_partial_and_unmatched(
     ]
 
 
+def test_question_touching_two_topics_takes_the_one_still_unlabelled(
+    verticals_config: VerticalsConfig,
+) -> None:
+    roofing = verticals_config.verticals["roofing"]
+    questions = [
+        "Have you noticed a leak?",
+        "Do you have an open insurance claim for roof damage?",
+        "Any other damage?",
+    ]
+
+    matched, _ = match_qualification_questions(questions, roofing)
+
+    assert [q.topic for q in matched] == ["damage_type", "insurance_claim", "damage_type"]
+
+
 @pytest.mark.parametrize(
     "promise",
     [

@@ -412,7 +412,7 @@ The script validates, in order:
 }
 ```
 
-2. Commit and push to `main` (the `.github/workflows/pages.yml` workflow triggers automatically on changes under `web/**`, provided the repository is **public**):
+2. Commit and push to `main`. The page is published by `.github/workflows/pages.yml` only after `Deploy to Cloud Run` (including its smoke test) succeeds, so a new page never goes ahead of the server. It needs a **public** repository; `gh workflow run pages.yml` publishes it by hand:
 
 ```bash
 git add web/config.json

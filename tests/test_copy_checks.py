@@ -159,6 +159,24 @@ def test_free_inspection_passes_but_goes_to_review() -> None:
             "roof-unsupported-current-storm",
         ),
         ("tornado", "headline", "Tornado-Tested Cook Roofs?", "roof-resistance-promise"),
+        (
+            "hail",
+            "description",
+            "Request a quote for roof replacement in Dallas County.",
+            "roof-angle-missing-weather",
+        ),
+        (
+            "hail",
+            "description",
+            "Find out if hail left damage. Ask a Dallas roofer.",
+            "roof-unsupported-current-storm",
+        ),
+        (
+            "wind",
+            "description",
+            "Check what storms may have caused in Cook County.",
+            "roof-unsupported-current-storm",
+        ),
         ("wind", "headline", "Wind-Rated Shingles", "roof-resistance-promise"),
     ],
 )
@@ -176,7 +194,7 @@ def test_texts_found_in_the_first_live_review_are_refused(
         ("wind", "headline", "Wind Lift Your Shingles?"),
         ("tornado", "headline", "Ready for the Next Tornado?"),
         ("tropical", "headline", "Hurricane Wind Roof Check"),
-        ("hail", "description", "Request a quote for roof replacement in Dallas County."),
+        ("hail", "description", "Hail on your mind? Request a quote in Dallas County."),
         ("", "headline", "Dallas Roof Replacement"),
         ("tornado", "headline", "Check Up After Storm Season"),
         ("", "description", "Look after your roof before storms arrive."),

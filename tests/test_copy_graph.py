@@ -123,7 +123,9 @@ def _rules(package: CountyPackage) -> set[tuple[str, str]]:
     return {(note.rule_id, note.item) for note in package.needs_human_review}
 
 
-def _draft(*headlines: str, description: str = "Ask a Dallas roofer today.") -> AdSetDraft:
+def _draft(
+    *headlines: str, description: str = "Hail questions? Ask a Dallas roofer."
+) -> AdSetDraft:
     return AdSetDraft(headlines=list(headlines), description=description)
 
 
@@ -215,6 +217,33 @@ def test_ad_set_without_the_county_name_is_rewritten_then_flagged() -> None:
     assert fixed.needs_human_review == []
     assert still_unnamed.angles[0].ads.headlines[2].status == "regenerated"
     assert ("headline-without-county-name", "hail") in _rules(still_unnamed)
+
+
+def test_refused_headline_does_not_count_as_naming_the_county() -> None:
+    only_refused_names_it = _draft("Hail Roof Help", "Free Roof For Dallas", "Hail? Call a Roofer")
+    client = _Scripted(ads={"hail": only_refused_names_it}, answers={})
+
+    package = _write(client)
+
+    asked = {item.item_id: item.reasons for item in client.rewrites[0]}
+    assert list(asked) == ["hail.headline_2"]
+    assert any("must name the county" in reason for reason in asked["hail.headline_2"])
+    assert package.angles[0].ads.headlines[1].status == "rejected"
+    assert ("headline-without-county-name", "hail") in _rules(package)
+
+
+def test_rewrite_is_told_which_headlines_are_taken() -> None:
+    client = _Scripted(
+        ads={"hail": _draft("Dallas Hail Help", "Your Roof Was Damaged", "Ask About Hail")}
+    )
+
+    _write(client)
+
+    assert "Dallas Hail Help" in client.rewrites[0][0].taken
+    assert "Your Roof Was Damaged" not in client.rewrites[0][0].taken
+    prompt = build_rewrite_prompt("Dallas County, Texas", client.rewrites[0])
+    assert "The replacements must differ from each other." in prompt
+    assert "never repeat them: 'Dallas Hail Help'; 'Ask About Hail'" in prompt
 
 
 def test_missing_headlines_and_extra_ones() -> None:

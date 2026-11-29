@@ -412,7 +412,7 @@ O script valida, em sequência:
 }
 ```
 
-2. Faça commit e push para `main` (o workflow `.github/workflows/pages.yml` dispara automaticamente quando há alterações em `web/**`, desde que o repositório esteja **público**):
+2. Faça commit e push para `main`. O `.github/workflows/pages.yml` só publica a página depois que o `Deploy to Cloud Run` (com o teste de fumaça) termina com sucesso, para a tela nova nunca passar na frente do servidor. Exige repositório **público**; `gh workflow run pages.yml` publica manualmente:
 
 ```bash
 git add web/config.json

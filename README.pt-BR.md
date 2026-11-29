@@ -6,7 +6,7 @@
 [![CodeQL](https://github.com/fgm9000/county-campaign-builder/actions/workflows/codeql.yml/badge.svg)](https://github.com/fgm9000/county-campaign-builder/actions/workflows/codeql.yml)
 [![Pages](https://github.com/fgm9000/county-campaign-builder/actions/workflows/pages.yml/badge.svg)](https://fgm9000.github.io/county-campaign-builder/)
 [![Cobertura](https://img.shields.io/badge/cobertura-100.0%25-brightgreen)](quality-baseline.json)
-[![Testes](https://img.shields.io/badge/testes-254%20passando-brightgreen)](quality-baseline.json)
+[![Testes](https://img.shields.io/badge/testes-260%20passando-brightgreen)](quality-baseline.json)
 [![Licença: PolyForm Noncommercial](https://img.shields.io/badge/licen%C3%A7a-PolyForm%20Noncommercial-blue)](LICENSE)
 
 **Onde captar leads de troca de telhado, o que dizer lá e como qualificar, sem inventar o que o dado não diz.**
@@ -67,7 +67,7 @@ O código recusa o texto que quebra uma regra e pede **uma reescrita**. O que co
 | Seguro como assunto no anúncio; dizer que tempestades são frequentes | Menção a uma temporada |
 | Telhado que "resiste" ou é "à prova" de clima | Garantias, preços e condições de fechamento |
 | Tempestade recente sem relato daquele tipo nos últimos 90 dias | Tema de qualificação não coberto, títulos repetidos |
-| Clima de outro ângulo, campo entre colchetes, texto contra o Fair Housing, limite de caracteres | |
+| Texto de ângulo que não cita o próprio clima, ou cita outro; campo entre colchetes, texto contra o Fair Housing, limite de caracteres | |
 
 Os anúncios saem em inglês, para o mercado dos EUA. As regras estão em [`config/compliance.json`](config/compliance.json); a hipótese, a ressalva, o "nunca afirme" e a forma de teste de cada ângulo estão em [`config/angles.json`](config/angles.json). As regras são **baseadas em padrões de texto**: testes com o modelo real acharam frases que passaram e geraram regras novas, e outras vão existir. Checagem automática não é parecer jurídico.
 
@@ -135,7 +135,7 @@ Os dois são gerados por `scripts/build_playbook.py`; um teste os compara com o 
 | Frontend | Página estática bilíngue (EN/PT), CSP estrita, sem bundler | [005](docs/decisions/005-static-web-playground.pt-BR.md) |
 | Dados de condado | ETL em Polars sobre NOAA Storm Events, mapa de zonas do NWS e Censo ACS | [006](docs/decisions/006-county-data-pipeline.pt-BR.md) |
 
-- **Baseline de qualidade** ([`quality-baseline.json`](quality-baseline.json)): `254` testes passando (`0` pulados), `100,0%` de cobertura, `0` problemas no Ruff, `0` erros no mypy `--strict`, `0` supressões.
+- **Baseline de qualidade** ([`quality-baseline.json`](quality-baseline.json)): `260` testes passando (`0` pulados), `100,0%` de cobertura, `0` problemas no Ruff, `0` erros no mypy `--strict`, `0` supressões.
 - **Dados:** `data/counties.parquet` tem 3.222 condados; a aplicação não precisa de chave do Censo nem baixa nada da NOAA em execução.
 - **Para ler mais:** [PRD](docs/prd.pt-BR.md) · [Arquitetura](docs/architecture.pt-BR.md) · [Runbook de deploy](docs/deployment-runbook.pt-BR.md)
 
@@ -207,7 +207,7 @@ data/              counties.parquet e as fontes brutas da NOAA e do NWS
 evals/             suítes DeepEval determinística e com juiz
 playbook/          o método sem código
 scripts/           tabela de condados, exemplos, playbook, revisão de copy, catraca, teste de fumaça
-tests/             254 testes unitários, de integração, de divergência e dos scripts da página
+tests/             260 testes unitários, de integração, de divergência e dos scripts da página
 web/               página estática (EN/PT)
 docs/              PRD, ADRs 001–009, arquitetura, runbook
 ```

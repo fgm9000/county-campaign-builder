@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, replace
 
 from county_campaign_builder.copy_checks import check_copy, headline_key, names_county, review_items
@@ -30,17 +30,25 @@ class Slot:
         return self.copy.text
 
 
-def _groups_without_county(slots: Sequence[Slot], short_name: str) -> list[Slot]:
-    """The last headline of each ad set in which no headline names the county."""
+def _groups_without_county(
+    slots: Sequence[Slot], short_name: str, refused: Collection[str]
+) -> list[Slot]:
+    """Per ad set where no usable headline names the county, the one that should name it.
+
+    A refused headline does not count. It is also the one to replace, so that good headlines stay;
+    without one, the last headline is chosen.
+    """
     headlines: dict[str, list[Slot]] = {}
     for slot in slots:
         if slot.copy.kind == "headline":
             headlines.setdefault(slot.group, []).append(slot)
-    return [
-        group[-1]
-        for group in headlines.values()
-        if not any(names_county(slot.text, short_name) for slot in group)
-    ]
+    chosen: list[Slot] = []
+    for group in headlines.values():
+        usable = [slot for slot in group if slot.copy.item_id not in refused]
+        if not any(names_county(slot.text, short_name) for slot in usable):
+            unusable = [slot for slot in group if slot.copy.item_id in refused]
+            chosen.append((unusable or group)[-1])
+    return chosen
 
 
 def _refusals(slots: Sequence[Slot], compliance: ComplianceConfig) -> dict[str, list[str]]:
@@ -64,10 +72,19 @@ def _requests(
     slots: Sequence[Slot], short_name: str, compliance: ComplianceConfig
 ) -> list[FailedCopy]:
     problems = _refusals(slots, compliance)
-    for slot in _groups_without_county(slots, short_name):
+    for slot in _groups_without_county(slots, short_name, set(problems)):
         problems.setdefault(slot.copy.item_id, []).append(NO_COUNTY_REASON)
+    taken = tuple(
+        slot.text
+        for slot in slots
+        if slot.copy.kind == "headline" and slot.copy.item_id not in problems
+    )
     return [
-        replace(slot.copy, reasons=tuple(problems[slot.copy.item_id]))
+        replace(
+            slot.copy,
+            reasons=tuple(problems[slot.copy.item_id]),
+            taken=taken if slot.copy.kind == "headline" else (),
+        )
         for slot in slots
         if slot.copy.item_id in problems
     ]
@@ -117,8 +134,9 @@ def _notes(
                     item=item.item_id, reason=" ".join(item.reasons), rule_id="asset-rejected"
                 )
             )
+    rejected = {slot.copy.item_id for slot in slots if slot.status == "rejected"}
     notes += [
         HumanReviewItem(item=slot.group, reason=NO_COUNTY_REASON, rule_id=NO_COUNTY_RULE_ID)
-        for slot in _groups_without_county(slots, short_name)
+        for slot in _groups_without_county(slots, short_name, rejected)
     ]
     return notes

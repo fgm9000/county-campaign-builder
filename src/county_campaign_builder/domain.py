@@ -167,6 +167,7 @@ def match_qualification_questions(
     """Match qualification questions to vertical topics and return any missing required topics."""
     qualification_questions: list[QualificationQuestion] = []
     matched_topics: set[str] = set()
+    labelled: set[str] = set()
 
     for idx, question_text in enumerate(questions, start=1):
         matching_topics = [
@@ -176,7 +177,11 @@ def match_qualification_questions(
         ]
         for topic in matching_topics:
             matched_topics.add(topic.topic)
-        first_match = matching_topics[0] if matching_topics else None
+        # A question that touches several topics takes one that no earlier question took.
+        fresh = [topic for topic in matching_topics if topic.topic not in labelled]
+        first_match = next(iter(fresh or matching_topics), None)
+        if first_match is not None:
+            labelled.add(first_match.topic)
 
         qualification_questions.append(
             QualificationQuestion(

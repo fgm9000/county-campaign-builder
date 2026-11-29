@@ -135,7 +135,7 @@ Aprovada em 2026-11-28. Código de produção só depois da Fase 0.
 
 ### Fase 4 — Tela e documentação
 - [x] Tela nova em EN e PT, com exemplos salvos no formato novo (aprovada em 2026-11-28)
-- [x] Exemplos salvos gerados com o modelo real (`scripts/build_examples.py --live`, 2026-11-29)
+- [ ] Exemplos salvos gerados com o modelo real: os de 2026-11-29 mostraram 4 falhas, corrigidas nas regras; falta gerar de novo
 - [x] Remover o fluxo antigo: SMS, e-mails, venda de imóvel e rotas de campanha (2026-11-28)
 - [x] READMEs, PRD, arquitetura, ADR 009, runbook, playbook, planilha e constituição (2026-11-28)
 - [ ] Revisão da copy aprovada e publicação com código de acesso
@@ -172,3 +172,4 @@ As linhas de custo, tempo, ativos reprovados e nota G-Eval são do **fluxo antig
 | 2026-11-20 | 8 | Documentação bilíngue completa: README em inglês e português com divisão IA/código/humano em destaque e links de 30 segundos, arquitetura bilíngue detalhada com diagramas Mermaid, deployment runbook em inglês e traduções dos 8 ADRs e PRD. Catraca verde mantida (140 testes, 100% de cobertura, zero problemas de lint e tipos). | Documentação commitada; recursos GCP e repositório configurados |
 | 2026-11-20 | 7/8 | Deploy em produção no Google Cloud Run (`county-campaign-builder` em `us-central1`, projeto `fgm9000-portfolio`) com Workload Identity Federation (WIF) a partir do GitHub Actions (`fgm9000/county-campaign-builder`). Smoke test em 4 etapas 100% verde (/health, 401 unauthenticated, /v1/campaigns, /v1/campaigns/stream). Latência medida de 17.05s por condado com Claude 3.5 Haiku + Sonnet. Projeto 100% implementado e testado. | Conclusão do projeto com todas as 8 fases entregues |
 | 2026-11-28 | Spec 004, Fase 4 | Removido o fluxo antigo (rotas de campanha e streaming, SMS, e-mails, venda de imóvel, verificador numérico) e refeitos testes, evals, teste de fumaça, playbook, planilha, READMEs, PRD, arquitetura, ADR 009 e runbook. A catraca passou de 314 para 254 testes porque os testes do código removido saíram; cobertura segue em 100% de `src/`, sem supressões. | Falta gerar os exemplos com o modelo real, aprovar a copy e publicar |
+| 2026-11-29 | Spec 004, Fase 4 | A rodada real mostrou: título recusado contando como se citasse o condado, reescrita repetindo título, descrição de ângulo sem o próprio clima e "hail left damage" sem relato recente. Corrigidos nas regras e nos prompts, junto com o rótulo do tema das perguntas. A publicação da tela passou a esperar o deploy do servidor. Catraca em 260 testes. | Gerar os exemplos de novo, conferir e publicar |

@@ -15,7 +15,10 @@ DESCRIPTION_MAX_CHARS = 90
 # Asked of the model so that small overshoots still fit the real limit.
 DESCRIPTION_TARGET_CHARS = 80
 CAMPAIGN = "a pay-per-lead roof replacement campaign"
-NO_RECENT_RULE = "- Do not suggest that a storm happened recently or just now."
+NO_RECENT_RULE = (
+    "- Do not suggest that a storm happened recently or just now, and do not write as if a "
+    "particular storm had already hit."
+)
 AD_INSURANCE_RULE = "- Never promise or mention a free roof, insurance, claims or deductibles."
 INTAKE_INSURANCE_RULE = (
     "- Never promise a free roof, insurance coverage, claim payment or deductible help.\n"
@@ -35,6 +38,8 @@ class FailedCopy:
     recent_allowed: bool
     subject: str
     angle: str = ""
+    # Headlines of the county that passed, which a replacement must not repeat.
+    taken: tuple[str, ...] = ()
 
 
 def _wording_rules(insurance: str = AD_INSURANCE_RULE) -> str:
@@ -70,8 +75,9 @@ def build_angle_prompt(county_name: str, brief: AngleBrief, topic: str) -> str:
         f"Write for one local angle only: {topic}.\n"
         f"Official record (context only, never quote numbers): {brief.fact}\n"
         f"Recent reports: {brief.recent_note}\n"
-        "Every headline must name this weather or storms, and no text may mention any other "
-        "kind of weather. Generic roofing lines belong to the control: do not write them.\n"
+        "Every headline and the description must name this weather or storms, and no text may "
+        "mention any other kind of weather. Generic roofing lines belong to the control: do not "
+        "write them.\n"
         f"Never claim or suggest:\n{forbidden}\n\n"
         f"{_ad_rules(county_name, brief.mentions_recent)}"
     )
@@ -115,9 +121,16 @@ def build_rewrite_prompt(county_name: str, failed: Sequence[FailedCopy]) -> str:
             f"- item_id: {item.item_id}\n  type: {item.kind}; subject: {item.subject}.{maximum}"
             f"{recent}\n  refused text: {item.text!r}\n  why: {' '.join(item.reasons)}"
         )
+    taken = list(dict.fromkeys(text for item in failed for text in item.taken))
+    in_use = ""
+    if taken:
+        listed = "; ".join(repr(text) for text in taken)
+        in_use = f"Headlines already in use, never repeat them: {listed}\n"
     return (
         f"You rewrite refused copy of {CAMPAIGN} in {county_name}.\n"
         "Return one replacement per item_id, and nothing else.\n"
+        "The replacements must differ from each other.\n"
+        f"{in_use}"
         f'The county can be named as "{short_county_name(county_name)}".\n\n'
         + "\n".join(blocks)
         + f"\n\nRules:\n{_wording_rules(insurance)}"

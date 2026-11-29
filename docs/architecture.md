@@ -113,7 +113,7 @@ The model enters through the `CopyClient` protocol, injected with `CopyDependenc
 | Invented facts | The model states none: fact sentences are written by code; the prompt forbids quoting numbers |
 | Damage assertions, coverage promises, frequency or resistance claims | `config/compliance.json` → `roofing_copy`, one rewrite, then `rejected` |
 | Storm presented as recent | Allowed only with a report of that kind in the last 90 days |
-| Angles mixing weather or generic | Each angle's headlines name its own weather and no other |
+| Angles mixing weather or generic | Each angle's headlines and description name its own weather and no other |
 | Claims only the lead buyer can confirm | Review list: free services, expert or licensed wording, seasons, guarantees |
 | Discriminatory housing language | Fair Housing patterns on every text |
 | Third-party text in prompts | The report remark field is never read |

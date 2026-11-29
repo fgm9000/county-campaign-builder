@@ -37,14 +37,14 @@ def _mentions(text: str, patterns: Sequence[str]) -> bool:
 def _weather_problems(
     text: str, kind: CopyKind, angle: str, compliance: ComplianceConfig
 ) -> list[str]:
-    """An angle speaks of its own weather in every headline, and of no other anywhere."""
+    """An angle names its own weather in every headline and description, and no other."""
     words = compliance.roofing_copy.angle_weather.get(angle)
     if words is None or kind not in ("headline", "description"):
         return []
     problems: list[str] = []
     if _mentions(text, words.other):
         problems.append(f"{MIXED_RULE_ID}: Speak only of the {angle} angle weather.")
-    if kind == "headline" and not _mentions(text, words.own):
+    if not _mentions(text, words.own):
         problems.append(f"{OFF_ANGLE_RULE_ID}: Name the {angle} angle weather or storms.")
     return problems
 

@@ -113,7 +113,7 @@ O modelo entra pelo protocolo `CopyClient`, injetado em `CopyDependencies`, de m
 | Fato inventado | O modelo não afirma fatos: o código escreve as frases; o prompt proíbe citar números |
 | Afirmar dano, prometer cobertura, falar em frequência ou resistência | `config/compliance.json` → `roofing_copy`, uma reescrita, depois `rejected` |
 | Tempestade apresentada como recente | Só com relato daquele tipo nos últimos 90 dias |
-| Ângulo misturando clima ou genérico | Os títulos do ângulo nomeiam o próprio clima e nenhum outro |
+| Ângulo misturando clima ou genérico | Os títulos e a descrição do ângulo nomeiam o próprio clima e nenhum outro |
 | Afirmação que só o comprador do lead confirma | Lista de revisão: serviço grátis, "especialista" ou "licenciado", temporada, garantias |
 | Linguagem discriminatória sobre moradia | Padrões do Fair Housing em todo texto |
 | Texto de terceiros no prompt | O campo de observação dos relatos nunca é lido |

@@ -46,7 +46,7 @@ You write Google Responsive Search Ad copy for a pay-per-lead roof replacement c
 Write for one local angle only: hail and roof replacement.
 Official record (context only, never quote numbers): Dallas County, Texas, 2020-2024: 34 days with hail of 1 inch or larger, more than 98.2% of the 282 counties with 100,000 households or more. Source: NOAA Storm Events.
 Recent reports: No preliminary report of this kind in the last 90 days.
-Every headline must name this weather or storms, and no text may mention any other kind of weather. Generic roofing lines belong to the control: do not write them.
+Every headline and the description must name this weather or storms, and no text may mention any other kind of weather. Generic roofing lines belong to the control: do not write them.
 Never claim or suggest:
 - That the reader's roof has hail damage.
 - That insurance will pay for anything.
@@ -63,7 +63,7 @@ Rules:
 - No statistics, dates, prices, percentages, number of days or hours.
 - Never leave bracketed blanks such as [phone].
 - Fair Housing: no preference or limitation about who lives in a home.
-- Do not suggest that a storm happened recently or just now.
+- Do not suggest that a storm happened recently or just now, and do not write as if a particular storm had already hit.
 ```
 
 ### The control, which knows only the county
@@ -83,7 +83,7 @@ Rules:
 - No statistics, dates, prices, percentages, number of days or hours.
 - Never leave bracketed blanks such as [phone].
 - Fair Housing: no preference or limitation about who lives in a home.
-- Do not suggest that a storm happened recently or just now.
+- Do not suggest that a storm happened recently or just now, and do not write as if a particular storm had already hit.
 ```
 
 ### Landing page headline and questions
@@ -109,7 +109,7 @@ Rules:
 - No statistics, dates, prices, percentages, number of days or hours.
 - Never leave bracketed blanks such as [phone].
 - Fair Housing: no preference or limitation about who lives in a home.
-- Do not suggest that a storm happened recently or just now.
+- Do not suggest that a storm happened recently or just now, and do not write as if a particular storm had already hit.
 ```
 
 ## 4. Check before using

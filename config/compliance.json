@@ -163,6 +163,7 @@
           "\\btoday'?s (?:storm|hail|winds?)\\b",
           "\\bthis week'?s?\\b",
           "\\bjust (?:hit|struck|happened|passed|came through)\\b",
+          "\\b(?:hail|storms?|winds?|tornado(?:es)?|hurricanes?)\\s+(?:(?:may|might|could|has|have)\\s+(?:have\\s+)?)?(?:left|caused)\\b",
           "\\blatest (?:storm|hail|winds?|tornado)\\b",
           "\\b(?:hail|storms?|winds?|tornado(?:es)?|hurricanes?)(?: (?:hail|storms?|winds?|tornado(?:es)?|hurricanes?))?\\s+(?:just\\s+)?(?:hits|struck|strikes|slams?|slammed|swept|tore|damaged)\\b",
           "\\b(?:hail|storms?|winds?|tornado(?:es)?|hurricanes?)(?: (?:hail|storms?|winds?|tornado(?:es)?|hurricanes?))?\\s+(?:just\\s+)?hit\\s+(?!by\\b)\\w+",
