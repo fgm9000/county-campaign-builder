@@ -17,92 +17,48 @@ from deepeval.metrics import BaseMetric, GEval
 from deepeval.models import AnthropicModel
 from deepeval.test_case import LLMTestCase, SingleTurnParams
 
-from county_campaign_builder.county_data import load_county_table
-from county_campaign_builder.domain import load_compliance_config, load_verticals_config
-from county_campaign_builder.graph import CampaignDependencies, run_campaign
-from county_campaign_builder.llm import COOK_FIPS, DALLAS_FIPS, PINELLAS_FIPS, AnthropicModelClient
-from county_campaign_builder.models import CampaignInput, NumericRange
-from evals.metrics import deterministic_metrics, to_test_case
+from county_campaign_builder.copy_checks import repeated_headlines
+from county_campaign_builder.copy_client import AnthropicCopyClient
+from county_campaign_builder.copy_graph import (
+    CopyDependencies,
+    create_copy_dependencies,
+    write_county_copy,
+)
+from county_campaign_builder.county_data import (
+    COOK_FIPS,
+    DALLAS_FIPS,
+    PINELLAS_FIPS,
+    CountyRecord,
+    load_county_table,
+)
+from county_campaign_builder.models import CountyPackage, CountySignals
+from county_campaign_builder.recent import StormReportClient
+from county_campaign_builder.settings import Settings
+from county_campaign_builder.signals import standouts
+from evals.metrics import deterministic_metrics, published_texts, to_test_case
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 REPORT_PATH = PROJECT_ROOT / "eval-results-live.json"
 JUDGE_MODEL = "claude-opus-5-5"
 GEVAL_THRESHOLD = 0.7
+COUNTIES = (DALLAS_FIPS, PINELLAS_FIPS, COOK_FIPS)
 
 COPY_QUALITY_STEPS = [
-    (
-        "Check local relevance: headlines, descriptions, landing page copy, SMS, and emails "
-        "reference the target county or grounded county facts rather than generic national filler."
-    ),
-    (
-        "Check proposition clarity: the offer is explicit and tailored to the vertical "
-        "(straightforward as-is cash offer without repairs/listing for motivated_seller, or "
-        "storm-ready roof inspection/replacement for roofing)."
-    ),
-    (
-        "Check lack of generic cliches: the copy avoids empty hype, vague filler slogans, and "
-        "ungrounded promises."
-    ),
-    ("Check overall tone and readability: concise, natural, and credible for local US homeowners."),
+    "Check that each angle's headlines speak of that angle's weather and fit the county named in "
+    "the input, rather than generic national filler.",
+    "Check that ads ask or invite: they never state that the reader's roof is damaged or old, and "
+    "never promise a free roof, insurance coverage or a claim result.",
+    "Check that no ad suggests a storm just happened unless the input says there is a report from "
+    "the last 90 days.",
+    "Check tone and readability: concise, natural and credible for US homeowners, without hype.",
 ]
-
-
-@dataclass(frozen=True)
-class LiveEvalCase:
-    """Live evaluation scenario combining county, vertical, and auction inputs."""
-
-    case_id: str
-    input_data: CampaignInput
-
-
-LIVE_CASES: tuple[LiveEvalCase, ...] = (
-    LiveEvalCase(
-        case_id="dallas_motivated_seller",
-        input_data=CampaignInput(
-            county_fips=DALLAS_FIPS,
-            vertical="motivated_seller",
-            bid_per_lead_usd=125.0,
-            cpc_usd=NumericRange(min=2.0, max=4.0),
-            landing_cvr=NumericRange(min=0.05, max=0.10),
-        ),
-    ),
-    LiveEvalCase(
-        case_id="pinellas_motivated_seller",
-        input_data=CampaignInput(
-            county_fips=PINELLAS_FIPS,
-            vertical="motivated_seller",
-            bid_per_lead_usd=125.0,
-            cpc_usd=NumericRange(min=4.5, max=9.0),
-            landing_cvr=NumericRange(min=0.06, max=0.10),
-        ),
-    ),
-    LiveEvalCase(
-        case_id="cook_motivated_seller",
-        input_data=CampaignInput(
-            county_fips=COOK_FIPS,
-            vertical="motivated_seller",
-            bid_per_lead_usd=125.0,
-            cpc_usd=NumericRange(min=11.0, max=15.0),
-            landing_cvr=NumericRange(min=0.05, max=0.08),
-        ),
-    ),
-    LiveEvalCase(
-        case_id="dallas_roofing",
-        input_data=CampaignInput(
-            county_fips=DALLAS_FIPS,
-            vertical="roofing",
-            bid_per_lead_usd=125.0,
-            cpc_usd=NumericRange(min=2.0, max=4.0),
-            landing_cvr=NumericRange(min=0.05, max=0.10),
-        ),
-    ),
-)
 
 
 @dataclass
 class LiveReport:
-    """Collects per-case live evaluation scores and writes JSON summary on teardown."""
+    """Collects the live packages and scores and writes a JSON summary on teardown."""
 
+    packages: list[CountyPackage] = field(default_factory=list)
     cases: list[dict[str, object]] = field(default_factory=list)
 
     def write(self) -> None:
@@ -115,13 +71,18 @@ class LiveReport:
 
 
 @pytest.fixture(scope="module")
-def live_deps() -> CampaignDependencies:
-    return CampaignDependencies(
-        model=AnthropicModelClient(),
-        county_table=load_county_table(PROJECT_ROOT / "data" / "counties.parquet"),
-        compliance_config=load_compliance_config(PROJECT_ROOT / "config" / "compliance.json"),
-        verticals_config=load_verticals_config(PROJECT_ROOT / "config" / "verticals.json"),
-    )
+def table() -> dict[str, CountyRecord]:
+    return load_county_table(PROJECT_ROOT / "data" / "counties.parquet")
+
+
+@pytest.fixture(scope="module")
+def deps() -> CopyDependencies:
+    return create_copy_dependencies(Settings(fake_model=True), AnthropicCopyClient())
+
+
+@pytest.fixture(scope="module")
+def storm_reports() -> StormReportClient:
+    return StormReportClient()
 
 
 @pytest.fixture(scope="module")
@@ -133,12 +94,21 @@ def report() -> Iterator[LiveReport]:
 
 def _copy_geval() -> GEval:
     return GEval(
-        name="Campaign copy quality",
+        name="County copy quality",
         evaluation_steps=COPY_QUALITY_STEPS,
         evaluation_params=[SingleTurnParams.INPUT, SingleTurnParams.ACTUAL_OUTPUT],
         model=AnthropicModel(model=JUDGE_MODEL),
         threshold=GEVAL_THRESHOLD,
         async_mode=False,
+    )
+
+
+def _judged_case(package: CountyPackage) -> LLMTestCase:
+    """What the judge sees: the county facts and the texts offered for use."""
+    facts = [f"{a.brief.angle}: {a.brief.fact} {a.brief.recent_note}" for a in package.angles]
+    texts = [f"{text.item}: {text.text}" for text in published_texts(package)]
+    return LLMTestCase(
+        input="\n".join([package.county_name, *facts]), actual_output="\n".join(texts)
     )
 
 
@@ -157,28 +127,35 @@ def _report_row(case_id: str, metrics: list[BaseMetric]) -> dict[str, object]:
     }
 
 
-@pytest.mark.parametrize("case", LIVE_CASES, ids=lambda case: case.case_id)
+@pytest.mark.parametrize("fips", COUNTIES)
 def test_live_copy_quality_and_deterministic_guardrails(
-    case: LiveEvalCase,
-    live_deps: CampaignDependencies,
+    fips: str,
+    table: dict[str, CountyRecord],
+    deps: CopyDependencies,
+    storm_reports: StormReportClient,
     report: LiveReport,
 ) -> None:
-    campaign = run_campaign(case.input_data, live_deps)
-    assert campaign.status == "success"
+    county = table[fips]
+    signals = CountySignals(
+        county_fips=county.fips,
+        county_name=county.county_name,
+        owner_occupied=county.owner_occupied,
+        standouts=standouts(county, table),
+        recent=storm_reports.activity(county),
+    )
+    package = write_county_copy(signals, deps)
+    report.packages.append(package)
 
     geval = _copy_geval()
     judges: list[BaseMetric] = [geval]
-    det_metrics = deterministic_metrics(case.input_data, live_deps)
-    copy_test_case = LLMTestCase(
-        input=(
-            f"County: {campaign.county_name} ({campaign.county_fips}), "
-            f"Vertical: {campaign.vertical}"
-        ),
-        actual_output=campaign.assets.model_dump_json(),
-    )
-
+    checks = deterministic_metrics(table, deps)
     try:
-        assert_test(copy_test_case, judges, run_async=False)
-        assert_test(to_test_case(case.input_data, campaign), det_metrics, run_async=False)
+        assert_test(_judged_case(package), judges, run_async=False)
+        assert_test(to_test_case(package), checks, run_async=False)
     finally:
-        report.cases.append(_report_row(case.case_id, [geval, *det_metrics]))
+        report.cases.append(_report_row(fips, [geval, *checks]))
+
+
+def test_live_angle_headlines_differ_across_counties(report: LiveReport) -> None:
+    assert len(report.packages) == len(COUNTIES)
+    assert repeated_headlines(report.packages) == []

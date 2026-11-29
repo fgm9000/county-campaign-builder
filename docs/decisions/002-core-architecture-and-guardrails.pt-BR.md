@@ -1,6 +1,6 @@
 # ADR 002 — Arquitetura do núcleo e guardrails
 
-> 🇧🇷 PT-BR | 🇺🇸 [EN](002-core-architecture-and-guardrails.md) · Status: Aceita (Portão 2, 2026-11-19) · Data: 2026-11-19
+> 🇧🇷 PT-BR | 🇺🇸 [EN](002-core-architecture-and-guardrails.md) · Status: Substituída pelo [ADR 009](009-county-creative-brief.pt-BR.md) em 2026-11-28 · Data: 2026-11-19
 
 ## Contexto
 O PRD pede que fatos e cálculos da IA sejam conferidos (seção 5), que os ativos respeitem limites e regras (RF-03 a RF-06) e que o que o código não verifica vá para revisão humana (RF-09).

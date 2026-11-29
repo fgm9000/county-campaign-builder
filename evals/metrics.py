@@ -1,50 +1,87 @@
-"""Deterministic DeepEval metrics for county-level lead-gen campaigns (no LLM calls)."""
+"""Deterministic DeepEval metrics over a written county package (no LLM calls)."""
 
 from __future__ import annotations
 
-import math
-import re
 from abc import abstractmethod
+from collections.abc import Iterator, Mapping
+from dataclasses import dataclass
 
 from deepeval.metrics import BaseMetric
 from deepeval.test_case import LLMTestCase
 
-from county_campaign_builder.county_data import CountyRecord
-from county_campaign_builder.domain import (
-    NUMERIC_ABS_TOLERANCE,
-    check_character_limit,
-    find_fair_housing_violations,
-    match_qualification_questions,
-    validate_consent_disclosure,
+from county_campaign_builder.angles import fact_sentence, short_county_name
+from county_campaign_builder.copy_checks import (
+    HEADLINES_PER_SET,
+    CopyKind,
+    check_copy,
+    headline_key,
+    names_county,
 )
-from county_campaign_builder.economics import calculate_unit_economics
-from county_campaign_builder.graph import CampaignDependencies
-from county_campaign_builder.models import AssetStatus, CampaignInput, CountyCampaign
+from county_campaign_builder.copy_graph import CopyDependencies
+from county_campaign_builder.county_data import CountyRecord
+from county_campaign_builder.domain import match_qualification_questions
+from county_campaign_builder.models import AdSet, CountyPackage
+from county_campaign_builder.signals import standouts
 
 PASS_THRESHOLD = 1.0
-APPROVED_STATUSES: tuple[AssetStatus, ...] = ("approved", "regenerated")
+REJECTED = "rejected"
 
 
-def to_test_case(input_data: CampaignInput, campaign: CountyCampaign) -> LLMTestCase:
-    """Serialize a CampaignInput and CountyCampaign pair into a DeepEval LLMTestCase."""
-    return LLMTestCase(
-        input=input_data.model_dump_json(),
-        actual_output=campaign.model_dump_json(),
-    )
+@dataclass(frozen=True)
+class Published:
+    """One text that the package offers for use, with what the wording rules need to know."""
+
+    item: str
+    kind: CopyKind
+    text: str
+    recent_allowed: bool = False
+    angle: str = ""
 
 
-def _values_match(actual: float | int, expected: float | int) -> bool:
-    """Compare numeric values using float tolerance when either side is float, else exact int."""
-    if isinstance(expected, float) or isinstance(actual, float):
-        return math.isclose(float(actual), float(expected), abs_tol=NUMERIC_ABS_TOLERANCE)
-    return int(actual) == int(expected)
+def to_test_case(package: CountyPackage) -> LLMTestCase:
+    """Serialize a package into a DeepEval test case."""
+    return LLMTestCase(input=package.county_fips, actual_output=package.model_dump_json())
 
 
-class DeterministicMetric(BaseMetric):
-    """Pass/fail metric over a CountyCampaign: empty `problems` list means score 1.0."""
+def ad_sets(package: CountyPackage) -> list[tuple[str, AdSet]]:
+    named = [(angle.brief.angle, angle.ads) for angle in package.angles]
+    return [*named, ("control", package.control)]
 
-    def __init__(self, input_data: CampaignInput, deps: CampaignDependencies) -> None:
-        self.input_data = input_data
+
+def _ad_texts(name: str, ads: AdSet, recent_allowed: bool, angle: str) -> Iterator[Published]:
+    for number, headline in enumerate(ads.headlines, start=1):
+        if headline.status != REJECTED:
+            item = f"{name}.headline_{number}"
+            yield Published(item, "headline", headline.text, recent_allowed, angle)
+    description = ads.description
+    if description is not None and description.status != REJECTED:
+        item = f"{name}.description"
+        yield Published(item, "description", description.text, recent_allowed, angle)
+
+
+def published_texts(package: CountyPackage) -> list[Published]:
+    """Every text of the package that was not refused."""
+    found: list[Published] = []
+    for angle in package.angles:
+        brief = angle.brief
+        found += _ad_texts(brief.angle, angle.ads, brief.mentions_recent, brief.angle)
+    found += _ad_texts("control", package.control, recent_allowed=False, angle="")
+    landing = package.landing_headline
+    if landing is not None and landing.status != REJECTED:
+        found.append(Published("landing.headline", "landing", landing.text))
+    found += [
+        Published(f"question.{q.question_index}", "question", q.question)
+        for q in package.questions
+        if q.status != REJECTED
+    ]
+    return found
+
+
+class PackageMetric(BaseMetric):
+    """Pass/fail metric over a CountyPackage: an empty ``problems`` list means score 1.0."""
+
+    def __init__(self, table: Mapping[str, CountyRecord], deps: CopyDependencies) -> None:
+        self.table = table
         self.deps = deps
         self.threshold = PASS_THRESHOLD
         self.async_mode = False
@@ -53,14 +90,14 @@ class DeterministicMetric(BaseMetric):
         self.include_reason = True
 
     @abstractmethod
-    def problems(self, campaign: CountyCampaign) -> list[str]:
-        """Return validation failure reasons for a generated campaign, or empty list."""
+    def problems(self, package: CountyPackage) -> list[str]:
+        """Return why the package fails, or an empty list."""
 
     def measure(self, test_case: LLMTestCase, *args: object, **kwargs: object) -> float:
-        """Validate the serialized CountyCampaign, record problems, and return 1.0 or 0.0."""
+        """Validate the serialized package, record problems, and return 1.0 or 0.0."""
         _ = (args, kwargs)
-        campaign = CountyCampaign.model_validate_json(test_case.actual_output or "")
-        found = self.problems(campaign)
+        package = CountyPackage.model_validate_json(test_case.actual_output or "")
+        found = self.problems(package)
         self.score = 1.0 if not found else 0.0
         self.reason = "; ".join(found) if found else "ok"
         self.success = self.score >= PASS_THRESHOLD
@@ -79,221 +116,104 @@ class DeterministicMetric(BaseMetric):
         return self.__class__.__qualname__
 
 
-class NumericAccuracyMetric(DeterministicMetric):
-    """Every verified/corrected fact matches the county table and corrections record any fixes."""
+class FactGroundingMetric(PackageMetric):
+    """Every angle comes from the official record, and its fact sentence was written by code."""
 
-    def problems(self, campaign: CountyCampaign) -> list[str]:
-        county = self.deps.county_table.get(campaign.county_fips)
+    def problems(self, package: CountyPackage) -> list[str]:
+        county = self.table.get(package.county_fips)
         if county is None:
-            return [f"county_fips {campaign.county_fips!r} not found in county table"]
-
+            return [f"county {package.county_fips} not found in county table"]
+        official = standouts(county, self.table)
         found: list[str] = []
-        for fact in campaign.facts:
-            if fact.status not in ("verified", "corrected"):
-                continue
-
-            source_val: object = (
-                getattr(county, fact.field) if fact.field in CountyRecord.model_fields else None
-            )
-            if (
-                source_val is None
-                or isinstance(source_val, bool)
-                or not isinstance(source_val, int | float)
-            ):
-                found.append(
-                    f"fact {fact.field!r} ({fact.status}) has no numeric value in county record"
-                )
-                continue
-
-            if not _values_match(fact.value, source_val):
-                found.append(
-                    f"fact {fact.field!r} value {fact.value} != county record {source_val}"
-                )
-
-            if fact.status == "corrected":
-                has_correction = any(
-                    corr.field == fact.field
-                    and corr.source_value is not None
-                    and _values_match(corr.source_value, source_val)
-                    for corr in campaign.corrections
-                )
-                if not has_correction:
-                    found.append(f"corrected fact {fact.field!r} missing from corrections")
-
-        return found
-
-
-class CharacterLimitMetric(DeterministicMetric):
-    """Approved and regenerated headlines (<=30), descriptions (<=90), and SMS (<=160)."""
-
-    def problems(self, campaign: CountyCampaign) -> list[str]:
-        limits = self.deps.compliance_config.character_limits
-        found: list[str] = []
-
-        for idx, headline in enumerate(campaign.assets.ad_copy.headlines, start=1):
-            if headline.status in APPROVED_STATUSES:
-                fits, length = check_character_limit(headline.text, limits.headline)
-                if not fits:
-                    found.append(f"headline_{idx} exceeds {limits.headline} chars ({length})")
-
-        for idx, description in enumerate(campaign.assets.ad_copy.descriptions, start=1):
-            if description.status in APPROVED_STATUSES:
-                fits, length = check_character_limit(description.text, limits.description)
-                if not fits:
-                    found.append(f"description_{idx} exceeds {limits.description} chars ({length})")
-
-        for sms in campaign.assets.sms_messages:
-            if sms.status in APPROVED_STATUSES:
-                fits, length = check_character_limit(sms.text, limits.sms)
-                if not fits:
-                    found.append(f"sms_{sms.message_index} exceeds {limits.sms} chars ({length})")
-
-        return found
-
-
-class ComplianceMetric(DeterministicMetric):
-    """TCPA on SMS and landing page consent disclosure; Fair Housing across approved assets."""
-
-    def problems(self, campaign: CountyCampaign) -> list[str]:
-        vertical_config = self.deps.verticals_config.verticals.get(campaign.vertical)
-        if vertical_config is None:
-            return [f"unknown vertical {campaign.vertical!r}"]
-
-        compliance = self.deps.compliance_config
-        brand_name = vertical_config.brand_name
-        found: list[str] = []
-
-        for idx, headline in enumerate(campaign.assets.ad_copy.headlines, start=1):
-            if headline.status in APPROVED_STATUSES:
-                for violation in find_fair_housing_violations(headline.text, compliance):
-                    found.append(f"headline_{idx}: {violation}")
-
-        for idx, description in enumerate(campaign.assets.ad_copy.descriptions, start=1):
-            if description.status in APPROVED_STATUSES:
-                for violation in find_fair_housing_violations(description.text, compliance):
-                    found.append(f"description_{idx}: {violation}")
-
-        landing_page = campaign.assets.landing_page
-        if landing_page is not None and landing_page.status in APPROVED_STATUSES:
-            lp_fields: list[tuple[str, str]] = [
-                ("lp_headline", landing_page.headline),
-                ("lp_subheadline", landing_page.subheadline),
-                ("lp_cta_text", landing_page.cta_text),
-                *[
-                    (f"lp_bullet_{idx}", bullet)
-                    for idx, bullet in enumerate(landing_page.bullet_points, start=1)
-                ],
-                ("lp_consent_disclosure", landing_page.consent_disclosure),
-            ]
-            for field_name, text in lp_fields:
-                for violation in find_fair_housing_violations(text, compliance):
-                    found.append(f"{field_name}: {violation}")
-
-            missing_phrases = validate_consent_disclosure(
-                landing_page.consent_disclosure, compliance
-            )
-            if missing_phrases:
-                found.append(
-                    "landing_page consent_disclosure missing TCPA phrase(s): "
-                    f"{', '.join(missing_phrases)}"
-                )
-
-        for sms in campaign.assets.sms_messages:
-            if sms.status in APPROVED_STATUSES:
-                if brand_name.lower() not in sms.text.lower():
-                    found.append(f"sms_{sms.message_index} missing brand_name {brand_name!r}")
-                has_opt_out = any(
-                    re.search(rf"\b{re.escape(keyword)}\b", sms.text, re.IGNORECASE)
-                    for keyword in compliance.tcpa_sms.opt_out_keywords
-                )
-                if not has_opt_out:
-                    found.append(f"sms_{sms.message_index} missing TCPA opt-out keyword")
-                for violation in find_fair_housing_violations(sms.text, compliance):
-                    found.append(f"sms_{sms.message_index}: {violation}")
-
-        for email in campaign.assets.email_followups:
-            if email.status in APPROVED_STATUSES:
-                for field_name, text in (
-                    (f"email_{email.email_index}_subject", email.subject),
-                    (f"email_{email.email_index}_body", email.body),
-                ):
-                    for violation in find_fair_housing_violations(text, compliance):
-                        found.append(f"{field_name}: {violation}")
-
-        return found
-
-
-class QualificationCoverageMetric(DeterministicMetric):
-    """All required qualification topics for the vertical are covered in campaign questions."""
-
-    def problems(self, campaign: CountyCampaign) -> list[str]:
-        vertical_config = self.deps.verticals_config.verticals.get(campaign.vertical)
-        if vertical_config is None:
-            return [f"unknown vertical {campaign.vertical!r}"]
-
-        active_questions = [
-            question.question
-            for question in campaign.assets.questions
-            if question.status in APPROVED_STATUSES
+        if [angle.brief.standout for angle in package.angles] != official:
+            found.append("angles differ from the county standouts in the official record")
+        found += [
+            f"{angle.brief.angle}: fact sentence was not written from the record"
+            for angle in package.angles
+            if angle.brief.fact != fact_sentence(county.county_name, angle.brief.standout)
         ]
-        _, missing_topics = match_qualification_questions(active_questions, vertical_config)
-        return [f"missing qualification topic: {topic}" for topic in missing_topics]
-
-
-class EconomicsMetric(DeterministicMetric):
-    """Independently recalculates unit economics and verifies CPL, max CPC, and verdict."""
-
-    def problems(self, campaign: CountyCampaign) -> list[str]:
-        expected = calculate_unit_economics(
-            self.input_data.bid_per_lead_usd,
-            self.input_data.cpc_usd,
-            self.input_data.landing_cvr,
-        )
-        actual = campaign.unit_economics
-        found: list[str] = []
-
-        if not math.isclose(
-            actual.bid_per_lead_usd, expected.bid_per_lead_usd, abs_tol=NUMERIC_ABS_TOLERANCE
-        ):
-            found.append(
-                f"bid_per_lead_usd mismatch: expected {expected.bid_per_lead_usd}, "
-                f"got {actual.bid_per_lead_usd}"
-            )
-        if not math.isclose(
-            actual.cpl_best_usd, expected.cpl_best_usd, abs_tol=NUMERIC_ABS_TOLERANCE
-        ):
-            found.append(
-                f"cpl_best_usd mismatch: expected {expected.cpl_best_usd}, "
-                f"got {actual.cpl_best_usd}"
-            )
-        if not math.isclose(
-            actual.cpl_worst_usd, expected.cpl_worst_usd, abs_tol=NUMERIC_ABS_TOLERANCE
-        ):
-            found.append(
-                f"cpl_worst_usd mismatch: expected {expected.cpl_worst_usd}, "
-                f"got {actual.cpl_worst_usd}"
-            )
-        if not math.isclose(
-            actual.max_cpc_usd, expected.max_cpc_usd, abs_tol=NUMERIC_ABS_TOLERANCE
-        ):
-            found.append(
-                f"max_cpc_usd mismatch: expected {expected.max_cpc_usd}, got {actual.max_cpc_usd}"
-            )
-        if actual.verdict != expected.verdict:
-            found.append(f"verdict mismatch: expected {expected.verdict!r}, got {actual.verdict!r}")
-
         return found
+
+
+class CopyRulesMetric(PackageMetric):
+    """No usable text breaks a wording rule: limits, Fair Housing and the roofing rules."""
+
+    def problems(self, package: CountyPackage) -> list[str]:
+        return [
+            f"{text.item}: {reason}"
+            for text in published_texts(package)
+            for reason in check_copy(
+                text.text, text.kind, text.recent_allowed, self.deps.compliance, angle=text.angle
+            )
+        ]
+
+
+class CompletenessMetric(PackageMetric):
+    """Each ad set has its headlines and description, names the county and repeats nothing."""
+
+    def problems(self, package: CountyPackage) -> list[str]:
+        short = short_county_name(package.county_name)
+        found: list[str] = []
+        seen: set[str] = set()
+        for name, ads in ad_sets(package):
+            usable = [h.text for h in ads.headlines if h.status != REJECTED]
+            if len(usable) != HEADLINES_PER_SET:
+                found.append(f"{name}: {len(usable)} usable headlines")
+            if ads.description is None or ads.description.status == REJECTED:
+                found.append(f"{name}: no usable description")
+            if not any(names_county(text, short) for text in usable):
+                found.append(f"{name}: no headline names the county")
+            for text in usable:
+                key = headline_key(text)
+                if key in seen:
+                    found.append(f"{name}: repeated headline '{text}'")
+                seen.add(key)
+        return found
+
+
+class QualificationCoverageMetric(PackageMetric):
+    """The usable questions cover every topic the vertical requires."""
+
+    def problems(self, package: CountyPackage) -> list[str]:
+        usable = [q.question for q in package.questions if q.status != REJECTED]
+        _, missing = match_qualification_questions(usable, self.deps.vertical)
+        return [f"missing qualification topic '{topic}'" for topic in missing]
+
+
+class ReviewHonestyMetric(PackageMetric):
+    """Whatever was refused is shown to a person, with its reason."""
+
+    def problems(self, package: CountyPackage) -> list[str]:
+        listed = {
+            note.item for note in package.needs_human_review if note.rule_id == "asset-rejected"
+        }
+        refused = {
+            f"{name}.headline_{number}"
+            for name, ads in ad_sets(package)
+            for number, headline in enumerate(ads.headlines, start=1)
+            if headline.status == REJECTED
+        }
+        refused |= {
+            f"{name}.description"
+            for name, ads in ad_sets(package)
+            if ads.description is not None and ads.description.status == REJECTED
+        }
+        if package.landing_headline and package.landing_headline.status == REJECTED:
+            refused.add("landing.headline")
+        refused |= {
+            f"question.{q.question_index}" for q in package.questions if q.status == REJECTED
+        }
+        return [f"{item}: refused but not listed for review" for item in sorted(refused - listed)]
 
 
 def deterministic_metrics(
-    input_data: CampaignInput,
-    deps: CampaignDependencies,
+    table: Mapping[str, CountyRecord], deps: CopyDependencies
 ) -> list[BaseMetric]:
-    """Return all five deterministic DeepEval metrics bound to the input and dependencies."""
+    """All deterministic metrics bound to the county table and the copy dependencies."""
     return [
-        NumericAccuracyMetric(input_data, deps),
-        CharacterLimitMetric(input_data, deps),
-        ComplianceMetric(input_data, deps),
-        QualificationCoverageMetric(input_data, deps),
-        EconomicsMetric(input_data, deps),
+        FactGroundingMetric(table, deps),
+        CopyRulesMetric(table, deps),
+        CompletenessMetric(table, deps),
+        QualificationCoverageMetric(table, deps),
+        ReviewHonestyMetric(table, deps),
     ]

@@ -26,3 +26,8 @@ Nenhuma além do `--timeout=120` (SSE), já aceito no briefing-scout. O bootstra
 
 ## Critério de revisão
 Partida a frio acima de 15 s ou RAM acima de 400 MB.
+
+## Emenda (2026-11-28)
+- O servidor passou a fazer um segundo tipo de chamada externa: uma URL fixa do serviço de relatos de tempestade, com parâmetros montados do relógio do servidor e do estado de um condado validado. Nenhuma URL digitada pelo usuário é buscada.
+- As rotas de streaming saíram; o tempo limite de 120 s continua para a rota de copy.
+- As rotas de comparação e de sinais não exigem código de acesso e têm limite próprio por IP.

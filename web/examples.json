@@ -1,727 +1,841 @@
 {
-  "version": "1.0",
+  "version": "2.0",
   "source": "live",
-  "generated_at": "2026-11-28",
-  "canonical_inputs": {
-    "48113": {
-      "county_fips": "48113",
-      "vertical": "motivated_seller",
-      "bid_per_lead_usd": 125.0,
-      "cpc_usd": {
-        "min": 2.0,
-        "max": 4.0
+  "generated_at": "2026-11-29",
+  "request": {
+    "lead_value_usd": 125.0,
+    "conversion_rate": 0.06,
+    "conversion_margin": 0.2,
+    "acceptance_rate": null,
+    "counties": [
+      {
+        "county_fips": "48113",
+        "cpc_usd": {
+          "min": 2.0,
+          "max": 4.0
+        }
       },
-      "landing_cvr": {
-        "min": 0.05,
-        "max": 0.1
-      }
-    },
-    "12103": {
-      "county_fips": "12103",
-      "vertical": "motivated_seller",
-      "bid_per_lead_usd": 125.0,
-      "cpc_usd": {
-        "min": 4.5,
-        "max": 9.0
+      {
+        "county_fips": "12103",
+        "cpc_usd": {
+          "min": 4.5,
+          "max": 9.0
+        }
       },
-      "landing_cvr": {
-        "min": 0.06,
-        "max": 0.1
+      {
+        "county_fips": "17031",
+        "cpc_usd": {
+          "min": 11.0,
+          "max": 15.0
+        }
       }
-    },
-    "17031": {
-      "county_fips": "17031",
-      "vertical": "motivated_seller",
-      "bid_per_lead_usd": 125.0,
-      "cpc_usd": {
-        "min": 11.0,
-        "max": 15.0
-      },
-      "landing_cvr": {
-        "min": 0.05,
-        "max": 0.08
-      }
-    }
+    ]
   },
-  "campaigns": [
+  "comparison": {
+    "acceptance_rate": 1.0,
+    "acceptance_assumed": true,
+    "counties": [
+      {
+        "county_fips": "48113",
+        "county_name": "Dallas County, Texas",
+        "owner_occupied": 498911,
+        "cpc_usd": {
+          "min": 2.0,
+          "max": 4.0
+        },
+        "scenarios": [
+          {
+            "conversion_rate": 0.048,
+            "verdict": "green",
+            "cpl_best_usd": 41.67,
+            "cpl_worst_usd": 83.33,
+            "max_cpc_usd": 6.0
+          },
+          {
+            "conversion_rate": 0.06,
+            "verdict": "green",
+            "cpl_best_usd": 33.33,
+            "cpl_worst_usd": 66.67,
+            "max_cpc_usd": 7.5
+          },
+          {
+            "conversion_rate": 0.072,
+            "verdict": "green",
+            "cpl_best_usd": 27.78,
+            "cpl_worst_usd": 55.56,
+            "max_cpc_usd": 9.0
+          }
+        ],
+        "verdict": "green",
+        "break_even_cvr": {
+          "min": 0.016,
+          "max": 0.032
+        },
+        "best_max_cpc_usd": 9.0,
+        "blocked": false
+      },
+      {
+        "county_fips": "12103",
+        "county_name": "Pinellas County, Florida",
+        "owner_occupied": 297912,
+        "cpc_usd": {
+          "min": 4.5,
+          "max": 9.0
+        },
+        "scenarios": [
+          {
+            "conversion_rate": 0.048,
+            "verdict": "yellow",
+            "cpl_best_usd": 93.75,
+            "cpl_worst_usd": 187.5,
+            "max_cpc_usd": 6.0
+          },
+          {
+            "conversion_rate": 0.06,
+            "verdict": "yellow",
+            "cpl_best_usd": 75.0,
+            "cpl_worst_usd": 150.0,
+            "max_cpc_usd": 7.5
+          },
+          {
+            "conversion_rate": 0.072,
+            "verdict": "green",
+            "cpl_best_usd": 62.5,
+            "cpl_worst_usd": 125.0,
+            "max_cpc_usd": 9.0
+          }
+        ],
+        "verdict": "yellow",
+        "break_even_cvr": {
+          "min": 0.036,
+          "max": 0.072
+        },
+        "best_max_cpc_usd": 9.0,
+        "blocked": false
+      },
+      {
+        "county_fips": "17031",
+        "county_name": "Cook County, Illinois",
+        "owner_occupied": 1212570,
+        "cpc_usd": {
+          "min": 11.0,
+          "max": 15.0
+        },
+        "scenarios": [
+          {
+            "conversion_rate": 0.048,
+            "verdict": "red",
+            "cpl_best_usd": 229.17,
+            "cpl_worst_usd": 312.5,
+            "max_cpc_usd": 6.0
+          },
+          {
+            "conversion_rate": 0.06,
+            "verdict": "red",
+            "cpl_best_usd": 183.33,
+            "cpl_worst_usd": 250.0,
+            "max_cpc_usd": 7.5
+          },
+          {
+            "conversion_rate": 0.072,
+            "verdict": "red",
+            "cpl_best_usd": 152.78,
+            "cpl_worst_usd": 208.33,
+            "max_cpc_usd": 9.0
+          }
+        ],
+        "verdict": "red",
+        "break_even_cvr": {
+          "min": 0.088,
+          "max": 0.12
+        },
+        "best_max_cpc_usd": 9.0,
+        "blocked": true
+      }
+    ]
+  },
+  "signals": [
     {
       "county_fips": "48113",
       "county_name": "Dallas County, Texas",
-      "vertical": "motivated_seller",
-      "status": "success",
-      "error_message": null,
-      "facts": [
+      "owner_occupied": 498911,
+      "standouts": [
         {
-          "claim": "Owner-occupied homes owned free and clear in Dallas County, Texas: 42.69% (official record)",
-          "field": "free_and_clear_pct",
-          "value": 42.69,
-          "source": "U.S. Census Bureau ACS 2020-2024",
-          "status": "verified"
-        },
-        {
-          "claim": "Housing vacancy rate in Dallas County, Texas: 7.72% (official record)",
-          "field": "vacancy_pct",
-          "value": 7.72,
-          "source": "U.S. Census Bureau ACS 2020-2024",
-          "status": "verified"
-        },
-        {
-          "claim": "Median year homes were built in Dallas County, Texas: 1983 (official record)",
-          "field": "median_year_built",
-          "value": 1983,
-          "source": "U.S. Census Bureau ACS 2020-2024",
-          "status": "verified"
-        },
-        {
-          "claim": "Owner households that moved in before 2000 in Dallas County, Texas: 26.6% (official record)",
-          "field": "owner_long_tenure_pct",
-          "value": 26.6,
-          "source": "U.S. Census Bureau ACS 2020-2024",
-          "status": "verified"
-        },
-        {
-          "claim": "Hail reports of 1 inch or larger in Dallas County, Texas, 2020-2024: 102 (official record)",
-          "field": "hail_reports_1in",
-          "value": 102,
-          "source": "NOAA Storm Events 2020-2024",
-          "status": "verified"
+          "event": "hail",
+          "days": 34,
+          "share_below": 98.2,
+          "peer_group": "counties with 100,000 households or more",
+          "peer_counties": 282,
+          "period": "2020-2024",
+          "source": "NOAA Storm Events"
         }
       ],
-      "corrections": [],
-      "unit_economics": {
-        "bid_per_lead_usd": 125.0,
-        "cpl_best_usd": 20.0,
-        "cpl_worst_usd": 80.0,
-        "max_cpc_usd": 6.25,
-        "verdict": "green",
-        "explanation": "Profitable across full range: worst-case CPL is $80.00, within $125.00 bid. Best-case CPL is $20.00."
-      },
-      "assets": {
-        "questions": [
+      "recent": {
+        "available": true,
+        "source": "Iowa Environmental Mesonet, NWS Local Storm Reports (preliminary)",
+        "window_start": "2025-11-29",
+        "window_end": "2026-11-29",
+        "queried_at": "2026-11-29T14:23:46.104048Z",
+        "events": [
           {
-            "status": "approved",
-            "rejection_reason": null,
-            "question_index": 1,
-            "question": "What's your ideal timeline for selling your home\u2014are you looking to close within the next 30 days, 60 days, or do you have more flexibility?",
-            "topic": "timeline",
-            "why": "How soon they need to sell separates motivated sellers from browsers."
+            "event": "hail",
+            "days": 6,
+            "last_date": "2026-06-07",
+            "days_in_last_90": 0
           },
           {
-            "status": "approved",
-            "rejection_reason": null,
-            "question_index": 2,
-            "question": "Could you describe the current condition of your home\u2014are there any major repairs, renovations, or updates that would need to be done before selling?",
-            "topic": "property_condition",
-            "why": "Repairs needed is the main reason to accept an as-is cash offer."
+            "event": "wind",
+            "days": 3,
+            "last_date": "2026-09-20",
+            "days_in_last_90": 1
           },
           {
-            "status": "approved",
-            "rejection_reason": null,
-            "question_index": 3,
-            "question": "Is your home currently listed with a real estate agent on the MLS, or are you exploring off-market options?",
-            "topic": "listed_with_agent",
-            "why": "A property already listed on the MLS is usually not an off-market deal."
-          },
-          {
-            "status": "approved",
-            "rejection_reason": null,
-            "question_index": 4,
-            "question": "Are you the sole owner of the property, or are there other owners on the title who would need to be part of the sale decision?",
-            "topic": "decision_maker",
-            "why": "Only the owner on the title (or all owners) can sign."
-          },
-          {
-            "status": "approved",
-            "rejection_reason": null,
-            "question_index": 5,
-            "question": "What's motivating you to sell at this time\u2014is it a relocation, inheritance, rental property management, financial reasons, or something else?",
-            "topic": "reason_for_selling",
-            "why": "Inheritance, relocation, tired landlord or financial pressure predict a deal."
+            "event": "wind_damage",
+            "days": 5,
+            "last_date": "2026-09-11",
+            "days_in_last_90": 1
           }
         ],
-        "ad_copy": {
-          "headlines": [
+        "discarded_reports": 0
+      }
+    },
+    {
+      "county_fips": "12103",
+      "county_name": "Pinellas County, Florida",
+      "owner_occupied": 297912,
+      "standouts": [
+        {
+          "event": "tropical",
+          "days": 9,
+          "share_below": 98.2,
+          "peer_group": "counties with 100,000 households or more",
+          "peer_counties": 282,
+          "period": "2020-2024",
+          "source": "NOAA Storm Events"
+        },
+        {
+          "event": "tornado",
+          "days": 10,
+          "share_below": 97.2,
+          "peer_group": "counties with 100,000 households or more",
+          "peer_counties": 282,
+          "period": "2020-2024",
+          "source": "NOAA Storm Events"
+        }
+      ],
+      "recent": {
+        "available": true,
+        "source": "Iowa Environmental Mesonet, NWS Local Storm Reports (preliminary)",
+        "window_start": "2025-11-29",
+        "window_end": "2026-11-29",
+        "queried_at": "2026-11-29T14:23:51.992711Z",
+        "events": [],
+        "discarded_reports": 0
+      }
+    },
+    {
+      "county_fips": "17031",
+      "county_name": "Cook County, Illinois",
+      "owner_occupied": 1212570,
+      "standouts": [
+        {
+          "event": "wind",
+          "days": 64,
+          "share_below": 98.2,
+          "peer_group": "counties with 100,000 households or more",
+          "peer_counties": 282,
+          "period": "2020-2024",
+          "source": "NOAA Storm Events"
+        },
+        {
+          "event": "hail",
+          "days": 21,
+          "share_below": 94.3,
+          "peer_group": "counties with 100,000 households or more",
+          "peer_counties": 282,
+          "period": "2020-2024",
+          "source": "NOAA Storm Events"
+        },
+        {
+          "event": "tornado",
+          "days": 7,
+          "share_below": 90.8,
+          "peer_group": "counties with 100,000 households or more",
+          "peer_counties": 282,
+          "period": "2020-2024",
+          "source": "NOAA Storm Events"
+        }
+      ],
+      "recent": {
+        "available": true,
+        "source": "Iowa Environmental Mesonet, NWS Local Storm Reports (preliminary)",
+        "window_start": "2025-11-29",
+        "window_end": "2026-11-29",
+        "queried_at": "2026-11-29T14:23:53.266382Z",
+        "events": [
+          {
+            "event": "hail",
+            "days": 6,
+            "last_date": "2026-07-27",
+            "days_in_last_90": 0
+          },
+          {
+            "event": "wind",
+            "days": 11,
+            "last_date": "2026-08-11",
+            "days_in_last_90": 0
+          },
+          {
+            "event": "wind_damage",
+            "days": 18,
+            "last_date": "2026-08-12",
+            "days_in_last_90": 0
+          },
+          {
+            "event": "tornado",
+            "days": 5,
+            "last_date": "2026-08-11",
+            "days_in_last_90": 0
+          }
+        ],
+        "discarded_reports": 0
+      }
+    }
+  ],
+  "packages": [
+    {
+      "county_fips": "48113",
+      "county_name": "Dallas County, Texas",
+      "source": "live",
+      "signals": {
+        "county_fips": "48113",
+        "county_name": "Dallas County, Texas",
+        "owner_occupied": 498911,
+        "standouts": [
+          {
+            "event": "hail",
+            "days": 34,
+            "share_below": 98.2,
+            "peer_group": "counties with 100,000 households or more",
+            "peer_counties": 282,
+            "period": "2020-2024",
+            "source": "NOAA Storm Events"
+          }
+        ],
+        "recent": {
+          "available": true,
+          "source": "Iowa Environmental Mesonet, NWS Local Storm Reports (preliminary)",
+          "window_start": "2025-11-29",
+          "window_end": "2026-11-29",
+          "queried_at": "2026-11-29T14:23:46.104048Z",
+          "events": [
             {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "Sell Your Dallas Home As-Is"
+              "event": "hail",
+              "days": 6,
+              "last_date": "2026-06-07",
+              "days_in_last_90": 0
             },
             {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "Skip Repairs\u2014Cash Offer Fast"
+              "event": "wind",
+              "days": 3,
+              "last_date": "2026-09-20",
+              "days_in_last_90": 1
             },
             {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "Dallas Home Buyers \u2013 No Fees"
-            },
-            {
-              "status": "regenerated",
-              "rejection_reason": null,
-              "text": "Skip Updates & Sell As-Is"
-            },
-            {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "Storm Damage? We Buy As-Is"
-            },
-            {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "Close on Your Timeline\u2014Cash"
+              "event": "wind_damage",
+              "days": 5,
+              "last_date": "2026-09-11",
+              "days_in_last_90": 1
             }
           ],
-          "descriptions": [
-            {
+          "discarded_reports": 0
+        }
+      },
+      "angles": [
+        {
+          "brief": {
+            "angle": "hail",
+            "label": {
+              "en": "Hail",
+              "pt": "Granizo"
+            },
+            "standout": {
+              "event": "hail",
+              "days": 34,
+              "share_below": 98.2,
+              "peer_group": "counties with 100,000 households or more",
+              "peer_counties": 282,
+              "period": "2020-2024",
+              "source": "NOAA Storm Events"
+            },
+            "fact": "Dallas County, Texas, 2020-2024: 34 days with hail of 1 inch or larger, more than 98.2% of the 282 counties with 100,000 households or more. Source: NOAA Storm Events.",
+            "recent_note": "No preliminary report of this kind in the last 90 days.",
+            "mentions_recent": false,
+            "hypothesis": {
+              "en": "Where hail days are unusual, copy that names hail may earn more clicks than generic roofing copy.",
+              "pt": "Onde os dias de granizo são fora do comum, um texto que nomeia o granizo pode ganhar mais cliques que um texto genérico de telhado."
+            },
+            "caveat": {
+              "en": "Hail size and roof condition vary street by street; the record is county-wide.",
+              "pt": "O tamanho do granizo e o estado do telhado variam de rua para rua; o registro vale para o condado inteiro."
+            },
+            "do_not_claim": [
+              {
+                "en": "That the reader's roof has hail damage.",
+                "pt": "Que o telhado de quem lê tem dano de granizo."
+              },
+              {
+                "en": "That insurance will pay for anything.",
+                "pt": "Que o seguro vai pagar qualquer coisa."
+              }
+            ]
+          },
+          "ads": {
+            "headlines": [
+              {
+                "status": "approved",
+                "rejection_reason": null,
+                "text": "Dallas Hail? Check Your Roof"
+              },
+              {
+                "status": "regenerated",
+                "rejection_reason": null,
+                "text": "Hail Can Damage Your Roof"
+              },
+              {
+                "status": "rejected",
+                "rejection_reason": "Repeats another headline of this county.",
+                "text": "Hail Can Damage Your Roof"
+              }
+            ],
+            "description": {
               "status": "approved",
               "rejection_reason": null,
-              "text": "Own an older Dallas home? Skip the roof, plumbing, & electrical fixes. Get a cash offer."
-            },
-            {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "Hail damage wearing you down? Sell as-is & avoid contractor stress. Local Dallas buyers."
-            },
-            {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "Tired of vacancy costs & property taxes? We buy houses fast in any condition\u2014zero fees."
-            },
-            {
-              "status": "regenerated",
-              "rejection_reason": null,
-              "text": "No agent commissions. No repairs. Close on your schedule. Cash for your Dallas home."
+              "text": "Find out if hail left damage. Dallas County roof replacement experts ready."
             }
-          ]
-        },
-        "landing_page": {
+          }
+        }
+      ],
+      "control": {
+        "headlines": [
+          {
+            "status": "approved",
+            "rejection_reason": null,
+            "text": "Dallas Roof Replacement Quote"
+          },
+          {
+            "status": "approved",
+            "rejection_reason": null,
+            "text": "Ready for a New Roof?"
+          },
+          {
+            "status": "approved",
+            "rejection_reason": null,
+            "text": "Expert Roofers Near You"
+          }
+        ],
+        "description": {
           "status": "approved",
           "rejection_reason": null,
-          "headline": "Sell Your Dallas County Home As-Is\u2014Fast Cash, Zero Repairs",
-          "subheadline": "Own an older or storm-worn property? Skip the contractor headaches, avoid costly updates, and close on your schedule with a local cash buyer.",
-          "cta_text": "Get My Cash Offer Now",
-          "bullet_points": [
-            "We buy as-is\u2014no need to fix roofs, plumbing, electrical, or storm damage before selling",
-            "Zero real estate agent commissions or hidden fees\u2014you keep more of your equity",
-            "Close on your timeline, whether you need to move quickly or need a few extra weeks",
-            "Skip months of contractor repairs on aging systems\u2014sell your home in its current condition",
-            "Local Dallas County specialists who understand older homes and storm-related wear"
-          ],
-          "consent_disclosure": "By submitting this form, you consent to receive automated calls, texts, and emails from Example Home Buyers at the number and address provided, including by autodialer. Consent is not a condition of purchase. Reply STOP to opt out of text messages or click unsubscribe in emails. Message and data rates may apply."
+          "text": "Connect with trusted Dallas roofing contractors. Get your replacement quote today."
+        }
+      },
+      "landing_headline": {
+        "status": "approved",
+        "rejection_reason": null,
+        "text": "Dallas County Homeowners: Get Your Roof Evaluated Today"
+      },
+      "questions": [
+        {
+          "status": "approved",
+          "rejection_reason": null,
+          "question_index": 1,
+          "question": "Are you the homeowner or decision-maker for this property?",
+          "topic": "homeowner",
+          "why": "Only the owner can approve a replacement."
         },
-        "sms_messages": [
-          {
-            "status": "approved",
-            "rejection_reason": null,
-            "message_index": 1,
-            "text": "Hi! Example Home Buyers here. Sell your Dallas home as-is\u2014no repairs, no contractors, no agent fees. Get a fair cash offer today. Reply STOP to opt out.",
-            "char_count": 152
-          },
-          {
-            "status": "approved",
-            "rejection_reason": null,
-            "message_index": 2,
-            "text": "Example Home Buyers: Skip the stress. We buy homes as-is in Dallas County. No inspections, no appraisals, no waiting. Let's talk. Reply STOP to opt out.",
-            "char_count": 152
-          }
-        ],
-        "email_followups": [
-          {
-            "status": "approved",
-            "rejection_reason": null,
-            "email_index": 1,
-            "subject": "Sell Your Dallas Home As-Is\u2014No Repair Headaches",
-            "body": "Hello,\n\nWe know that homes in Dallas County often carry the weight of deferred maintenance, roof concerns, or foundation issues that feel overwhelming to address. That's exactly why homeowners like you turn to us.\n\nExample Home Buyers specializes in purchasing homes as-is\u2014meaning you don't pay for inspections, contractors, or costly repairs before sale. No surprises, no negotiation over repair estimates, no months waiting for work to be completed.\n\nWhether your home needs attention to the roof, foundation, electrical systems, or cosmetic updates, we're ready to make a straightforward offer based on the home's current condition.\n\nLet's schedule a brief conversation about your home and timeline. There's no obligation, and we respect your privacy completely.\n\nTo learn more, reply to this email or reach out at your earliest convenience.\n\nBest regards,\nExample Home Buyers\nDallas County, Texas"
-          },
-          {
-            "status": "approved",
-            "rejection_reason": null,
-            "email_index": 2,
-            "subject": "Financial Certainty\u2014Sell Without Fees or Holding Costs",
-            "body": "Hello,\n\nOne of the biggest concerns homeowners share with us is the hidden drain of holding costs: property taxes, insurance, and maintenance on a home you no longer want to manage. Add agent commissions and closing delays, and the burden becomes real.\n\nExample Home Buyers eliminates that burden entirely. When you sell to us:\n\n\u2022 No agent commissions or realtor fees\n\u2022 No appraisals, inspections, or contingencies\n\u2022 No months of uncertainty about your sale\n\u2022 You avoid ongoing property taxes and insurance expenses during a prolonged listing\n\nWe handle everything directly with you, and our offer reflects a fair price for your home in its current condition. The result is financial clarity and peace of mind.\n\nIf you're carrying a vacant home, managing an inherited property, or simply ready to move forward without stress, we'd welcome the opportunity to discuss how we can help.\n\nPlease reply to this email, and we'll connect at a time that works for you.\n\nWith respect,\nExample Home Buyers\nDallas County, Texas"
-          }
-        ]
+        {
+          "status": "approved",
+          "rejection_reason": null,
+          "question_index": 2,
+          "question": "Approximately how old is your current roof?",
+          "topic": "roof_age",
+          "why": "Roofs over 15 to 20 years old are replacement candidates."
+        },
+        {
+          "status": "approved",
+          "rejection_reason": null,
+          "question_index": 3,
+          "question": "What prompted your interest in a roof evaluation—a specific leak, storm damage over a large area, or general maintenance concerns?",
+          "topic": "damage_type",
+          "why": "Storm damage over large areas points to replacement; a single leak points to repair."
+        },
+        {
+          "status": "approved",
+          "rejection_reason": null,
+          "question_index": 4,
+          "question": "Are you looking to repair your roof or explore a full replacement?",
+          "topic": "replacement_vs_repair",
+          "why": "Separates replacement leads (high value) from repair leads."
+        },
+        {
+          "status": "approved",
+          "rejection_reason": null,
+          "question_index": 5,
+          "question": "Do you currently have an open or approved insurance claim related to your roof?",
+          "topic": "insurance_claim",
+          "why": "An open or approved claim changes timing and budget."
+        }
+      ],
+      "caveats": [
+        {
+          "en": "A storm report is not roof damage.",
+          "pt": "Um relato de tempestade não é dano em um telhado."
+        },
+        {
+          "en": "Counts favor populous counties, even inside the same size group.",
+          "pt": "Contagens favorecem condados populosos, mesmo dentro do mesmo grupo de porte."
+        },
+        {
+          "en": "An old house does not mean an old roof.",
+          "pt": "Casa antiga não significa telhado antigo."
+        },
+        {
+          "en": "County data does not describe the person reading the ad.",
+          "pt": "Dado do condado não descreve a pessoa que lê o anúncio."
+        }
+      ],
+      "test_plan": {
+        "en": "Run the angle against the control in the same ad group, with the same bids and landing page. Compare click-through rate first, then landing page conversion. Do not name a winner before each side has enough clicks.",
+        "pt": "Rodar o ângulo contra o controle no mesmo grupo de anúncios, com os mesmos lances e a mesma landing page. Comparar primeiro a taxa de cliques e depois a conversão da página. Não apontar vencedor antes de cada lado ter cliques suficientes."
       },
       "needs_human_review": [
         {
-          "item": "headline_3",
-          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
-          "rule_id": "review-offer-terms"
+          "item": "hail.headline_3",
+          "reason": "Repeats another headline of this county.",
+          "rule_id": "asset-rejected"
         },
         {
-          "item": "description_3",
-          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
-          "rule_id": "review-offer-terms"
+          "item": "hail.description",
+          "reason": "Claims about quality, standing or terms that only the buyer of the lead can confirm.",
+          "rule_id": "review-unverifiable-claim"
         },
         {
-          "item": "description_4",
-          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
-          "rule_id": "review-offer-terms"
+          "item": "control.headline_3",
+          "reason": "Claims about quality, standing or terms that only the buyer of the lead can confirm.",
+          "rule_id": "review-unverifiable-claim"
         },
         {
-          "item": "lp_bullet_2",
-          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
-          "rule_id": "review-offer-terms"
-        },
-        {
-          "item": "sms_1",
-          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
-          "rule_id": "review-offer-terms"
-        },
-        {
-          "item": "email_2",
-          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
-          "rule_id": "review-offer-terms"
+          "item": "control.description",
+          "reason": "Claims about quality, standing or terms that only the buyer of the lead can confirm.",
+          "rule_id": "review-unverifiable-claim"
         }
       ]
     },
     {
       "county_fips": "12103",
       "county_name": "Pinellas County, Florida",
-      "vertical": "motivated_seller",
-      "status": "success",
-      "error_message": null,
-      "facts": [
+      "source": "live",
+      "signals": {
+        "county_fips": "12103",
+        "county_name": "Pinellas County, Florida",
+        "owner_occupied": 297912,
+        "standouts": [
+          {
+            "event": "tropical",
+            "days": 9,
+            "share_below": 98.2,
+            "peer_group": "counties with 100,000 households or more",
+            "peer_counties": 282,
+            "period": "2020-2024",
+            "source": "NOAA Storm Events"
+          },
+          {
+            "event": "tornado",
+            "days": 10,
+            "share_below": 97.2,
+            "peer_group": "counties with 100,000 households or more",
+            "peer_counties": 282,
+            "period": "2020-2024",
+            "source": "NOAA Storm Events"
+          }
+        ],
+        "recent": {
+          "available": true,
+          "source": "Iowa Environmental Mesonet, NWS Local Storm Reports (preliminary)",
+          "window_start": "2025-11-29",
+          "window_end": "2026-11-29",
+          "queried_at": "2026-11-29T14:23:51.992711Z",
+          "events": [],
+          "discarded_reports": 0
+        }
+      },
+      "angles": [
         {
-          "claim": "Owner-occupied homes owned free and clear in Pinellas County, Florida: 48.91% (official record)",
-          "field": "free_and_clear_pct",
-          "value": 48.91,
-          "source": "U.S. Census Bureau ACS 2020-2024",
-          "status": "verified"
+          "brief": {
+            "angle": "tropical",
+            "label": {
+              "en": "Tropical storms",
+              "pt": "Tempestades tropicais"
+            },
+            "standout": {
+              "event": "tropical",
+              "days": 9,
+              "share_below": 98.2,
+              "peer_group": "counties with 100,000 households or more",
+              "peer_counties": 282,
+              "period": "2020-2024",
+              "source": "NOAA Storm Events"
+            },
+            "fact": "Pinellas County, Florida, 2020-2024: 9 days with a tropical storm or hurricane, more than 98.2% of the 282 counties with 100,000 households or more. Source: NOAA Storm Events.",
+            "recent_note": "No preliminary report of this kind in the last 90 days.",
+            "mentions_recent": false,
+            "hypothesis": {
+              "en": "Where tropical storm days are unusual, copy about storm season readiness may earn more clicks than generic roofing copy.",
+              "pt": "Onde os dias de tempestade tropical são fora do comum, um texto sobre preparo para a temporada pode ganhar mais cliques que um texto genérico."
+            },
+            "caveat": {
+              "en": "Zone records cover whole forecast zones, not single streets.",
+              "pt": "Registros por zona cobrem zonas inteiras de previsão, não ruas."
+            },
+            "do_not_claim": [
+              {
+                "en": "That a roof is hurricane-proof.",
+                "pt": "Que um telhado é à prova de furacão."
+              },
+              {
+                "en": "That a storm is coming.",
+                "pt": "Que uma tempestade está chegando."
+              }
+            ]
+          },
+          "ads": {
+            "headlines": [
+              {
+                "status": "regenerated",
+                "rejection_reason": null,
+                "text": "Storm Season Roof Check?"
+              },
+              {
+                "status": "approved",
+                "rejection_reason": null,
+                "text": "Tropical Storm Roof Concerns?"
+              },
+              {
+                "status": "rejected",
+                "rejection_reason": "roof-angle-missing-weather: Name the tropical angle weather or storms.",
+                "text": "Quality Roofing for Pinellas"
+              }
+            ],
+            "description": {
+              "status": "approved",
+              "rejection_reason": null,
+              "text": "Is your roof prepared for tropical storms? Talk to Pinellas County roof experts."
+            }
+          }
         },
         {
-          "claim": "Housing vacancy rate in Pinellas County, Florida: 17.62% (official record)",
-          "field": "vacancy_pct",
-          "value": 17.62,
-          "source": "U.S. Census Bureau ACS 2020-2024",
-          "status": "verified"
-        },
-        {
-          "claim": "Median year homes were built in Pinellas County, Florida: 1977 (official record)",
-          "field": "median_year_built",
-          "value": 1977,
-          "source": "U.S. Census Bureau ACS 2020-2024",
-          "status": "verified"
-        },
-        {
-          "claim": "Tropical storm or hurricane events in Pinellas County, Florida, 2020-2024: 18 (official record)",
-          "field": "tropical_events",
-          "value": 18,
-          "source": "NOAA Storm Events 2020-2024",
-          "status": "verified"
-        },
-        {
-          "claim": "Owner households that moved in before 2000 in Pinellas County, Florida: 22.82% (official record)",
-          "field": "owner_long_tenure_pct",
-          "value": 22.82,
-          "source": "U.S. Census Bureau ACS 2020-2024",
-          "status": "verified"
+          "brief": {
+            "angle": "tornado",
+            "label": {
+              "en": "Tornado",
+              "pt": "Tornado"
+            },
+            "standout": {
+              "event": "tornado",
+              "days": 10,
+              "share_below": 97.2,
+              "peer_group": "counties with 100,000 households or more",
+              "peer_counties": 282,
+              "period": "2020-2024",
+              "source": "NOAA Storm Events"
+            },
+            "fact": "Pinellas County, Florida, 2020-2024: 10 days with a tornado, more than 97.2% of the 282 counties with 100,000 households or more. Source: NOAA Storm Events.",
+            "recent_note": "No preliminary report of this kind in the last 90 days.",
+            "mentions_recent": false,
+            "hypothesis": {
+              "en": "Where tornado days are unusual, preparedness copy may earn more clicks than generic roofing copy.",
+              "pt": "Onde os dias de tornado são fora do comum, um texto de preparo pode ganhar mais cliques que um texto genérico."
+            },
+            "caveat": {
+              "en": "Tornado paths are narrow; most homes in the county were never in one.",
+              "pt": "A trilha de um tornado é estreita; a maioria das casas do condado nunca esteve em uma."
+            },
+            "do_not_claim": [
+              {
+                "en": "That any roof resists a tornado.",
+                "pt": "Que algum telhado resiste a um tornado."
+              },
+              {
+                "en": "Fear-based urgency about the reader's safety.",
+                "pt": "Urgência baseada em medo sobre a segurança de quem lê."
+              }
+            ]
+          },
+          "ads": {
+            "headlines": [
+              {
+                "status": "approved",
+                "rejection_reason": null,
+                "text": "Tornado-Season Roof Check?"
+              },
+              {
+                "status": "approved",
+                "rejection_reason": null,
+                "text": "Pinellas Tornado Preparedness"
+              },
+              {
+                "status": "approved",
+                "rejection_reason": null,
+                "text": "Ready for Tornado Weather?"
+              }
+            ],
+            "description": {
+              "status": "approved",
+              "rejection_reason": null,
+              "text": "Could your roof benefit from a replacement? Request a no-obligation evaluation."
+            }
+          }
         }
       ],
-      "corrections": [],
-      "unit_economics": {
-        "bid_per_lead_usd": 125.0,
-        "cpl_best_usd": 45.0,
-        "cpl_worst_usd": 150.0,
-        "max_cpc_usd": 7.5,
-        "verdict": "yellow",
-        "explanation": "Profitable in favorable conditions: best-case CPL is $45.00 (under $125.00 bid), but worst-case CPL is $150.00. Max viable CPC at 6.0% CVR is $7.50."
-      },
-      "assets": {
-        "questions": [
+      "control": {
+        "headlines": [
           {
             "status": "approved",
             "rejection_reason": null,
-            "question_index": 1,
-            "question": "What's your timeline for selling this property\u2014are you looking to close within the next 30, 60, or 90 days, or do you have a different timeframe in mind?",
-            "topic": "timeline",
-            "why": "How soon they need to sell separates motivated sellers from browsers."
+            "text": "Pinellas Roof Replacement"
           },
           {
             "status": "approved",
             "rejection_reason": null,
-            "question_index": 2,
-            "question": "Could you describe the current condition of the home? For example, are there any repairs, updates, or maintenance issues you're aware of that would need to be addressed?",
-            "topic": "property_condition",
-            "why": "Repairs needed is the main reason to accept an as-is cash offer."
+            "text": "Ready for a New Roof?"
           },
           {
             "status": "approved",
             "rejection_reason": null,
-            "question_index": 3,
-            "question": "Is this property currently listed for sale with a real estate agent, or would this be an off-market, private sale?",
-            "topic": "listed_with_agent",
-            "why": "A property already listed on the MLS is usually not an off-market deal."
-          },
-          {
-            "status": "approved",
-            "rejection_reason": null,
-            "question_index": 4,
-            "question": "Are you the sole owner of the property, or are there other owners on the title who would need to be involved in any sale decision?",
-            "topic": "decision_maker",
-            "why": "Only the owner on the title (or all owners) can sign."
-          },
-          {
-            "status": "approved",
-            "rejection_reason": null,
-            "question_index": 5,
-            "question": "What's your main reason for considering a sale at this time\u2014such as relocation, inheritance, maintenance concerns, or another factor?",
-            "topic": "reason_for_selling",
-            "why": "Inheritance, relocation, tired landlord or financial pressure predict a deal."
+            "text": "Quality Roofing Experts"
           }
         ],
-        "ad_copy": {
-          "headlines": [
-            {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "Sell Your Pinellas Home Fast"
-            },
-            {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "Cash Offer \u2022 Any Condition"
-            },
-            {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "No Repairs or Commissions"
-            },
-            {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "Storm Damage? We Buy As-Is"
-            },
-            {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "Close on Your Timeline"
-            },
-            {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "Local Pinellas Home Buyers"
-            }
-          ],
-          "descriptions": [
-            {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "Avoid costly repairs on older homes. We buy houses as-is in Pinellas County, Florida."
-            },
-            {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "Tired of maintenance and holding costs? Get a fair cash offer and close when you're ready."
-            },
-            {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "Storm wear, aging systems, deferred upkeep\u2014we handle it all. No agents, no fees."
-            },
-            {
-              "status": "regenerated",
-              "rejection_reason": null,
-              "text": "Sell your Pinellas property without fixing a thing. Local buyers, fast closings."
-            }
-          ]
-        },
-        "landing_page": {
+        "description": {
           "status": "approved",
           "rejection_reason": null,
-          "headline": "Sell Your Pinellas County Home Fast\u2014As-Is, No Repairs, No Commissions",
-          "subheadline": "Local cash buyers ready to make you a fair offer on your property, no matter the condition or situation.",
-          "cta_text": "Get My Cash Offer Now",
-          "bullet_points": [
-            "Sell as-is\u2014no need to update aging roofs, plumbing, electrical, or storm-worn exteriors",
-            "Skip all real estate commissions and closing fees; keep more cash in your pocket",
-            "Close on your schedule\u2014whether you need to move quickly or need more time",
-            "No showings, no open houses, no lengthy agent listings\u2014just a straightforward cash sale",
-            "Local Pinellas County specialists who understand your market and your property's story"
-          ],
-          "consent_disclosure": "By submitting this form, you consent to receive automated calls, texts, and emails from Example Home Buyers at the number and email provided, including by autodialer. Consent is not a condition of purchase. Reply STOP to opt out of text messages or click unsubscribe in emails. Message and data rates may apply."
+          "text": "Get a free quote on roof replacement. Trusted local contractors serving Pinellas."
+        }
+      },
+      "landing_headline": {
+        "status": "approved",
+        "rejection_reason": null,
+        "text": "Pinellas County Roof Replacement: See if Your Home Qualifies"
+      },
+      "questions": [
+        {
+          "status": "approved",
+          "rejection_reason": null,
+          "question_index": 1,
+          "question": "Are you the homeowner or authorized to make decisions about roof work?",
+          "topic": "homeowner",
+          "why": "Only the owner can approve a replacement."
         },
-        "sms_messages": [
-          {
-            "status": "approved",
-            "rejection_reason": null,
-            "message_index": 1,
-            "text": "Hi! Example Home Buyers here. Sell your Pinellas home as-is, no repairs needed. Skip the contractor calls and get a fair cash offer fast. Reply STOP to opt out.",
-            "char_count": 160
-          },
-          {
-            "status": "approved",
-            "rejection_reason": null,
-            "message_index": 2,
-            "text": "Your home, your timeline. Example Home Buyers pays cash for homes in any condition\u2014no inspections, no surprises. Let's talk. Reply STOP to opt out.",
-            "char_count": 147
-          }
-        ],
-        "email_followups": [
-          {
-            "status": "approved",
-            "rejection_reason": null,
-            "email_index": 1,
-            "subject": "Skip the Repairs\u2014Sell Your Pinellas Home As-Is to Example Home Buyers",
-            "body": "Hello,\n\nSelling a home often means facing a long list of repairs and contractor estimates. That process can feel overwhelming\u2014especially if your home has deferred maintenance, roof concerns, or storm-related wear.\n\nExample Home Buyers is here to change that. We buy homes in Pinellas County exactly as they are. No repair requirements. No inspection contingencies. No contractor headaches.\n\nWhether your home needs cosmetic updates or major work, we evaluate it fairly and make a straightforward cash offer. You keep your time, your money, and your peace of mind.\n\nIf you're ready to explore a simpler path to selling, we'd welcome a conversation\u2014no obligation.\n\nBest regards,\nExample Home Buyers"
-          },
-          {
-            "status": "approved",
-            "rejection_reason": null,
-            "email_index": 2,
-            "subject": "Certainty & Cash: Sell Without Fees, Delays, or Holding Costs",
-            "body": "Hello,\n\nOne of the most expensive parts of selling a home isn't always the repairs\u2014it's the uncertainty. Property taxes accumulate. Insurance stays in force. Closing timelines drag on. And agent commissions eat into your proceeds.\n\nExample Home Buyers removes that burden. When you sell to us:\n\n\u2022 You receive a cash offer with no fees or commissions\n\u2022 No holding costs while your home sits on the market\n\u2022 A transparent, predictable closing timeline\n\u2022 Money in hand without the stress\n\nWe've helped homeowners across Pinellas County move forward on their own terms. Whether you're managing a family property, handling an inheritance, or simply ready for change, we're here to make it straightforward.\n\nLet's explore what a direct cash sale could mean for you.\n\nSincerely,\nExample Home Buyers"
-          }
-        ]
+        {
+          "status": "approved",
+          "rejection_reason": null,
+          "question_index": 2,
+          "question": "How old is your roof, or do you know when it was last replaced?",
+          "topic": "roof_age",
+          "why": "Roofs over 15 to 20 years old are replacement candidates."
+        },
+        {
+          "status": "approved",
+          "rejection_reason": null,
+          "question_index": 3,
+          "question": "What prompted you to look into roof replacement today—storm damage, leaks, or general wear?",
+          "topic": "damage_type",
+          "why": "Storm damage over large areas points to replacement; a single leak points to repair."
+        },
+        {
+          "status": "approved",
+          "rejection_reason": null,
+          "question_index": 4,
+          "question": "Are you looking to replace your entire roof, or repair specific problem areas?",
+          "topic": "replacement_vs_repair",
+          "why": "Separates replacement leads (high value) from repair leads."
+        },
+        {
+          "status": "approved",
+          "rejection_reason": null,
+          "question_index": 5,
+          "question": "Do you currently have an open or approved insurance claim for roof damage?",
+          "topic": "damage_type",
+          "why": "Storm damage over large areas points to replacement; a single leak points to repair."
+        }
+      ],
+      "caveats": [
+        {
+          "en": "A storm report is not roof damage.",
+          "pt": "Um relato de tempestade não é dano em um telhado."
+        },
+        {
+          "en": "Counts favor populous counties, even inside the same size group.",
+          "pt": "Contagens favorecem condados populosos, mesmo dentro do mesmo grupo de porte."
+        },
+        {
+          "en": "An old house does not mean an old roof.",
+          "pt": "Casa antiga não significa telhado antigo."
+        },
+        {
+          "en": "County data does not describe the person reading the ad.",
+          "pt": "Dado do condado não descreve a pessoa que lê o anúncio."
+        }
+      ],
+      "test_plan": {
+        "en": "Run the angle against the control in the same ad group, with the same bids and landing page. Compare click-through rate first, then landing page conversion. Do not name a winner before each side has enough clicks.",
+        "pt": "Rodar o ângulo contra o controle no mesmo grupo de anúncios, com os mesmos lances e a mesma landing page. Comparar primeiro a taxa de cliques e depois a conversão da página. Não apontar vencedor antes de cada lado ter cliques suficientes."
       },
       "needs_human_review": [
         {
-          "item": "headline_3",
-          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
-          "rule_id": "review-offer-terms"
+          "item": "tropical.headline_1",
+          "reason": "Speaks of a season: check the timing on the day the ad runs; the data does not say when a season is.",
+          "rule_id": "review-season-timing"
         },
         {
-          "item": "description_3",
-          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
-          "rule_id": "review-offer-terms"
+          "item": "tropical.headline_3",
+          "reason": "Claims about quality, standing or terms that only the buyer of the lead can confirm.",
+          "rule_id": "review-unverifiable-claim"
         },
         {
-          "item": "lp_headline",
-          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
-          "rule_id": "review-offer-terms"
+          "item": "tropical.headline_3",
+          "reason": "roof-angle-missing-weather: Name the tropical angle weather or storms.",
+          "rule_id": "asset-rejected"
         },
         {
-          "item": "email_2",
-          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
-          "rule_id": "review-offer-terms"
-        }
-      ]
-    },
-    {
-      "county_fips": "17031",
-      "county_name": "Cook County, Illinois",
-      "vertical": "motivated_seller",
-      "status": "success",
-      "error_message": null,
-      "facts": [
-        {
-          "claim": "Owner-occupied homes owned free and clear in Cook County, Illinois: 37.61% (official record)",
-          "field": "free_and_clear_pct",
-          "value": 37.61,
-          "source": "U.S. Census Bureau ACS 2020-2024",
-          "status": "verified"
+          "item": "tropical.description",
+          "reason": "Claims about quality, standing or terms that only the buyer of the lead can confirm.",
+          "rule_id": "review-unverifiable-claim"
         },
         {
-          "claim": "Median year homes were built in Cook County, Illinois: 1961 (official record)",
-          "field": "median_year_built",
-          "value": 1961,
-          "source": "U.S. Census Bureau ACS 2020-2024",
-          "status": "verified"
+          "item": "tornado.headline_1",
+          "reason": "Speaks of a season: check the timing on the day the ad runs; the data does not say when a season is.",
+          "rule_id": "review-season-timing"
         },
         {
-          "claim": "Owner households that moved in before 2000 in Cook County, Illinois: 31.24% (official record)",
-          "field": "owner_long_tenure_pct",
-          "value": 31.24,
-          "source": "U.S. Census Bureau ACS 2020-2024",
-          "status": "verified"
+          "item": "tornado.description",
+          "reason": "Claims about quality, standing or terms that only the buyer of the lead can confirm.",
+          "rule_id": "review-unverifiable-claim"
         },
         {
-          "claim": "Hail reports of 1 inch or larger in Cook County, Illinois, 2020-2024: 94 (official record)",
-          "field": "hail_reports_1in",
-          "value": 94,
-          "source": "NOAA Storm Events 2020-2024",
-          "status": "verified"
+          "item": "control.headline_3",
+          "reason": "Claims about quality, standing or terms that only the buyer of the lead can confirm.",
+          "rule_id": "review-unverifiable-claim"
         },
         {
-          "claim": "Housing vacancy rate in Cook County, Illinois: 7.74% (official record)",
-          "field": "vacancy_pct",
-          "value": 7.74,
-          "source": "U.S. Census Bureau ACS 2020-2024",
-          "status": "verified"
-        }
-      ],
-      "corrections": [],
-      "unit_economics": {
-        "bid_per_lead_usd": 125.0,
-        "cpl_best_usd": 137.5,
-        "cpl_worst_usd": 300.0,
-        "max_cpc_usd": 6.25,
-        "verdict": "red",
-        "explanation": "At $15.00 CPC and 5.0% CVR, lead costs $300.00; bid is $125.00: does not close. Best-case CPL is $137.50."
-      },
-      "assets": {
-        "questions": [
-          {
-            "status": "approved",
-            "rejection_reason": null,
-            "question_index": 1,
-            "question": "What's your ideal timeline for selling your home\u2014are you looking to close within the next 30 days, 60 days, or do you have a longer timeframe in mind?",
-            "topic": "timeline",
-            "why": "How soon they need to sell separates motivated sellers from browsers."
-          },
-          {
-            "status": "approved",
-            "rejection_reason": null,
-            "question_index": 2,
-            "question": "In terms of condition, are there any repairs, updates, or issues with the property that would need to be addressed before listing it traditionally on the market?",
-            "topic": "property_condition",
-            "why": "Repairs needed is the main reason to accept an as-is cash offer."
-          },
-          {
-            "status": "approved",
-            "rejection_reason": null,
-            "question_index": 3,
-            "question": "Is your home currently listed for sale with a real estate agent, or would this be an off-market, private sale?",
-            "topic": "listed_with_agent",
-            "why": "A property already listed on the MLS is usually not an off-market deal."
-          },
-          {
-            "status": "approved",
-            "rejection_reason": null,
-            "question_index": 4,
-            "question": "Are you the sole owner of the property, or are there other co-owners on the title who would need to be part of the sale decision?",
-            "topic": "decision_maker",
-            "why": "Only the owner on the title (or all owners) can sign."
-          },
-          {
-            "status": "approved",
-            "rejection_reason": null,
-            "question_index": 5,
-            "question": "What's motivating you to sell at this time\u2014are you relocating, dealing with an inheritance, managing a rental property, or facing another life circumstance?",
-            "topic": "reason_for_selling",
-            "why": "Inheritance, relocation, tired landlord or financial pressure predict a deal."
-          }
-        ],
-        "ad_copy": {
-          "headlines": [
-            {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "Sell Your Cook County Home"
-            },
-            {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "No Repairs \u2022 Cash Offer"
-            },
-            {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "Skip the Contractor Hassle"
-            },
-            {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "Sell As-Is in Cook County"
-            },
-            {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "Fast Cash for Your Property"
-            },
-            {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "Local Home Buyers \u2022 No Fees"
-            }
-          ],
-          "descriptions": [
-            {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "Aging roof or plumbing? Sell as-is. No repairs, no agent commissions. Local cash offer."
-            },
-            {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "Tired of storm damage repairs and upkeep costs? We buy Cook County homes in any condition."
-            },
-            {
-              "status": "approved",
-              "rejection_reason": null,
-              "text": "Avoid costly updates on older systems. Close on your timeline. Zero commissions or fees."
-            },
-            {
-              "status": "regenerated",
-              "rejection_reason": null,
-              "text": "Inherited or vacant property? Get a fair cash offer and move forward fast."
-            }
-          ]
-        },
-        "landing_page": {
-          "status": "approved",
-          "rejection_reason": null,
-          "headline": "Sell Your Cook County Home As-Is \u2013 Fast Cash, No Repairs Required",
-          "subheadline": "Skip the stress of costly updates on older homes and storm-damaged roofs. We buy properties in any condition and close on your schedule.",
-          "cta_text": "Get My Cash Offer Now",
-          "bullet_points": [
-            "Sell as-is \u2013 no need to fix outdated electrical, plumbing, or aging roofs",
-            "Skip contractor delays and avoid the expense of storm damage repairs",
-            "Zero agent commissions or hidden fees \u2013 keep more money in your pocket",
-            "Close on your timeline, whether you need to move quickly or need more time",
-            "Local Cook County specialists who understand your market and your situation"
-          ],
-          "consent_disclosure": "By submitting this form, you consent to receive automated calls, texts, and emails from Example Home Buyers at the number and address provided, including by autodialer. Consent is not a condition of any purchase or sale. Reply STOP to opt out of text messages at any time. Message and data rates may apply."
-        },
-        "sms_messages": [
-          {
-            "status": "approved",
-            "rejection_reason": null,
-            "message_index": 1,
-            "text": "Hi! Example Home Buyers here. Sell your Cook County home as-is\u2014no repairs needed, no contractor hassles. Fast, fair offer. Reply STOP to opt out.",
-            "char_count": 145
-          },
-          {
-            "status": "approved",
-            "rejection_reason": null,
-            "message_index": 2,
-            "text": "Example Home Buyers: Ready to move on from your home? Skip inspections & repairs. Direct cash sale. No strings. Reply STOP to opt out.",
-            "char_count": 134
-          }
-        ],
-        "email_followups": [
-          {
-            "status": "approved",
-            "rejection_reason": null,
-            "email_index": 1,
-            "subject": "Sell Your Home As-Is\u2014No Repairs, No Stress",
-            "body": "Hello,\n\nIf your home needs work\u2014a roof issue, foundation concern, storm damage, or just years of deferred maintenance\u2014you're not alone. Many homeowners in Cook County face the same decision: invest thousands in repairs, or sell as-is to someone who will.\n\nThat's where we come in.\n\nExample Home Buyers purchases homes in any condition. No inspections. No contractor estimates. No surprises at closing. You sell the home exactly as it stands today.\n\nThis means:\n- Skip costly repair bids and contractor timelines\n- Avoid the stress of showing a home mid-renovation\n- Sell quickly and move forward with confidence\n\nWe'd like to discuss your home and see if a direct, as-is sale makes sense for your situation.\n\nBest regards,\nExample Home Buyers\n\nTo opt out of future communications, please reply to this email with \"STOP.\""
-          },
-          {
-            "status": "approved",
-            "rejection_reason": null,
-            "email_index": 2,
-            "subject": "No Fees. No Holding Costs. Certainty at Closing.",
-            "body": "Hello,\n\nSelling a home traditionally means juggling agent commissions, property taxes while it sits, insurance, and uncertainty about when\u2014or if\u2014you'll actually close.\n\nThat's expensive and exhausting.\n\nExample Home Buyers eliminates those burdens:\n- Direct purchase means no agent commissions\n- Transparent pricing with no hidden fees\n- No property taxes or insurance mounting while you wait\n- A clear closing timeline you can count on\n\nIf you own your home free and clear, or if you're carrying a loan and simply want to move on, we can help. Our offer reflects your home's true market value\u2014and you keep every dollar.\n\nLet's talk about how a direct sale can give you financial certainty and peace of mind.\n\nBest regards,\nExample Home Buyers\n\nTo opt out of future communications, please reply to this email with \"STOP.\""
-          }
-        ]
-      },
-      "needs_human_review": [
-        {
-          "item": "headline_6",
-          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
-          "rule_id": "review-offer-terms"
+          "item": "control.description",
+          "reason": "Offers a free inspection or estimate that only the buyer of the lead can confirm.",
+          "rule_id": "review-free-service"
         },
         {
-          "item": "description_1",
-          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
-          "rule_id": "review-offer-terms"
-        },
-        {
-          "item": "description_3",
-          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
-          "rule_id": "review-offer-terms"
-        },
-        {
-          "item": "lp_bullet_3",
-          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
-          "rule_id": "review-offer-terms"
-        },
-        {
-          "item": "email_2",
-          "reason": "Promises a price, speed or fee condition that only the buyer of the lead can confirm.",
-          "rule_id": "review-offer-terms"
+          "item": "control.description",
+          "reason": "Claims about quality, standing or terms that only the buyer of the lead can confirm.",
+          "rule_id": "review-unverifiable-claim"
         }
       ]
     }

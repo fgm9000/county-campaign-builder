@@ -1,28 +1,30 @@
-"""Post-deploy smoke test CLI for county-campaign-builder Cloud Run and local instances."""
+"""Post-deploy smoke test CLI for county-campaign-builder Cloud Run and local instances.
+
+Checks the model-free routes, the access code, the refusal of a county that does not close and one
+real copy request (billed in live mode).
+"""
 
 from __future__ import annotations
 
 import argparse
-import json
 import sys
-import time
-from collections.abc import Iterable, Mapping, Sequence
-from contextlib import AbstractContextManager
+from collections.abc import Sequence
 from typing import Final, Protocol
 
 import httpx
 
 DEFAULT_TIMEOUT_SECONDS: Final[float] = 90.0
 ACCESS_CODE_HEADER: Final[str] = "X-Access-Code"
-DEFAULT_COUNTY_FIPS: Final[str] = "48113"
-VALID_VERDICTS: Final[frozenset[str]] = frozenset({"green", "yellow", "red"})
-
-DEFAULT_PAYLOAD: Final[dict[str, object]] = {
-    "county_fips": DEFAULT_COUNTY_FIPS,
-    "vertical": "motivated_seller",
-    "bid_per_lead_usd": 120.0,
-    "cpc_usd": {"min": 3.0, "max": 5.0},
-    "landing_cvr": {"min": 0.06, "max": 0.10},
+COMPARE_PATH: Final[str] = "/v1/counties/compare"
+ADS_PATH: Final[str] = "/v1/counties/ads"
+# Dallas closes with these numbers; Cook does not close even in the best case.
+VIABLE_COUNTY: Final[dict[str, object]] = {
+    "county_fips": "48113",
+    "cpc_usd": {"min": 2.0, "max": 4.0},
+}
+BLOCKED_COUNTY: Final[dict[str, object]] = {
+    "county_fips": "17031",
+    "cpc_usd": {"min": 11.0, "max": 15.0},
 }
 
 
@@ -32,10 +34,6 @@ class SmokeTestError(RuntimeError):
 
 class HttpClient(Protocol):
     """Minimal structural interface shared by ``httpx.Client`` and ``TestClient``."""
-
-    @property
-    def base_url(self) -> httpx.URL:
-        """Base URL configured on the client, if any."""
 
     def get(self, url: str) -> httpx.Response:
         """Send an HTTP GET request."""
@@ -49,24 +47,16 @@ class HttpClient(Protocol):
     ) -> httpx.Response:
         """Send an HTTP POST request."""
 
-    def stream(
-        self,
-        method: str,
-        url: str,
-        *,
-        json: dict[str, object] | None = None,
-        headers: dict[str, str] | None = None,
-    ) -> AbstractContextManager[httpx.Response]:
-        """Open a streaming HTTP request context."""
+
+def account_request(*counties: dict[str, object]) -> dict[str, object]:
+    """The example advertiser numbers applied to the given counties."""
+    return {"lead_value_usd": 125.0, "conversion_rate": 0.06, "counties": list(counties)}
 
 
-def _resolve_target(client: HttpClient, base_url: str, path: str) -> str:
-    if str(client.base_url):
-        return path
-    return f"{base_url.rstrip('/')}{path}"
-
-
-def _parse_json_object(response: httpx.Response, context: str) -> dict[str, object]:
+def _expect(response: httpx.Response, status: int, context: str) -> dict[str, object]:
+    """Require a status code and a JSON object body."""
+    if response.status_code != status:
+        raise SmokeTestError(f"{context} returned {response.status_code}, expected {status}")
     try:
         decoded = response.json()
     except ValueError as exc:
@@ -76,145 +66,72 @@ def _parse_json_object(response: httpx.Response, context: str) -> dict[str, obje
     return {str(key): value for key, value in decoded.items()}
 
 
-def validate_campaign_payload(data: object, expected_fips: str, context: str) -> None:
-    """Validate that a parsed JSON object has the expected CountyCampaign structure."""
-    if not isinstance(data, dict):
-        raise SmokeTestError(f"{context}: expected JSON object, got {type(data).__name__}")
-    if data.get("county_fips") != expected_fips:
-        raise SmokeTestError(
-            f"{context}: expected county_fips={expected_fips!r}, got {data.get('county_fips')!r}"
-        )
-    if data.get("status") != "success":
-        raise SmokeTestError(f"{context}: expected status='success', got {data.get('status')!r}")
-    economics = data.get("unit_economics")
-    if not isinstance(economics, dict) or economics.get("verdict") not in VALID_VERDICTS:
-        raise SmokeTestError(f"{context}: missing or invalid unit_economics")
-    if not isinstance(data.get("assets"), dict):
-        raise SmokeTestError(f"{context}: missing assets object")
-
-
-def parse_sse_events(lines: Iterable[str]) -> list[tuple[str, dict[str, object]]]:
-    """Parse SSE text lines into ``(event_name, json_payload)`` pairs."""
-    events: list[tuple[str, dict[str, object]]] = []
-    event_name: str | None = None
-    data_lines: list[str] = []
-
-    def flush() -> None:
-        nonlocal event_name, data_lines
-        if event_name is None and not data_lines:
-            return
-        if event_name is None or not data_lines:
-            raise SmokeTestError(
-                f"malformed SSE frame (event={event_name!r}, data_lines={len(data_lines)})"
-            )
-        raw_data = "\n".join(data_lines)
-        try:
-            parsed = json.loads(raw_data)
-        except json.JSONDecodeError as exc:
-            raise SmokeTestError(f"invalid JSON in SSE '{event_name}' event: {exc}") from exc
-        if not isinstance(parsed, dict):
-            raise SmokeTestError(f"expected JSON object in SSE '{event_name}' event")
-        events.append((event_name, {str(key): value for key, value in parsed.items()}))
-        event_name = None
-        data_lines = []
-
-    for raw_line in lines:
-        line = raw_line.rstrip("\r")
-        if not line:
-            flush()
-        elif line.startswith(":"):
-            continue
-        elif line.startswith("event:"):
-            event_name = line.removeprefix("event:").strip()
-        elif line.startswith("data:"):
-            data_lines.append(line.removeprefix("data:").lstrip())
-
-    flush()
-    return events
-
-
-def check_health(client: HttpClient, base_url: str) -> None:
-    """Verify ``GET /health`` returns HTTP 200 and ``{"status": "ok"}``."""
-    response = client.get(_resolve_target(client, base_url, "/health"))
-    if response.status_code != 200:
-        raise SmokeTestError(f"/health returned {response.status_code}, expected 200")
-    body = _parse_json_object(response, "/health")
+def check_health(client: HttpClient) -> str:
+    body = _expect(client.get("/health"), 200, "/health")
     if body.get("status") != "ok":
         raise SmokeTestError(f"/health returned status={body.get('status')!r}, expected 'ok'")
+    return "[ok] /health -> 200"
 
 
-def check_unauthenticated_rejected(
-    client: HttpClient,
-    base_url: str,
-    payload: Mapping[str, object],
-) -> None:
-    """Verify ``POST /v1/campaigns`` without an access code returns HTTP 401 in live mode."""
-    response = client.post(
-        _resolve_target(client, base_url, "/v1/campaigns"),
-        json=dict(payload),
+def check_compare(client: HttpClient) -> str:
+    request = account_request(VIABLE_COUNTY, BLOCKED_COUNTY)
+    body = _expect(client.post(COMPARE_PATH, json=request), 200, COMPARE_PATH)
+    counties = body.get("counties")
+    blocked = (
+        [item.get("blocked") for item in counties if isinstance(item, dict)]
+        if isinstance(counties, list)
+        else []
     )
-    if response.status_code != 401:
-        raise SmokeTestError(
-            f"/v1/campaigns without access code returned {response.status_code}, expected 401"
-        )
+    if blocked != [False, True]:
+        raise SmokeTestError(f"{COMPARE_PATH}: expected only the second county to be blocked")
+    return f"[ok] {COMPARE_PATH} -> 200 (blocked county detected)"
 
 
-def check_campaign_run(
-    client: HttpClient,
-    base_url: str,
-    payload: Mapping[str, object],
-    headers: Mapping[str, str],
-) -> dict[str, object]:
-    """Verify ``POST /v1/campaigns`` returns HTTP 200 and a valid campaign payload."""
-    response = client.post(
-        _resolve_target(client, base_url, "/v1/campaigns"),
-        json=dict(payload),
-        headers=dict(headers),
-    )
-    if response.status_code != 200:
-        raise SmokeTestError(f"/v1/campaigns returned {response.status_code}, expected 200")
-    data = _parse_json_object(response, "/v1/campaigns")
-    validate_campaign_payload(data, str(payload["county_fips"]), "/v1/campaigns")
-    return data
+def check_signals(client: HttpClient) -> str:
+    path = f"/v1/counties/{VIABLE_COUNTY['county_fips']}/signals"
+    body = _expect(client.get(path), 200, path)
+    recent = body.get("recent")
+    if not isinstance(body.get("standouts"), list) or not isinstance(recent, dict):
+        raise SmokeTestError(f"{path}: missing standouts or recent activity")
+    # The report service is external: report it, do not fail the deploy over it.
+    return f"[ok] {path} -> 200 (recent reports available: {recent.get('available')})"
 
 
-def check_campaign_stream(
-    client: HttpClient,
-    base_url: str,
-    payload: Mapping[str, object],
-    headers: Mapping[str, str],
-) -> list[tuple[str, dict[str, object]]]:
-    """Verify ``POST /v1/campaigns/stream`` emits SSE progress events and ends with ``done``."""
-    target = _resolve_target(client, base_url, "/v1/campaigns/stream")
-    with client.stream("POST", target, json=dict(payload), headers=dict(headers)) as response:
-        if response.status_code != 200:
-            raise SmokeTestError(
-                f"/v1/campaigns/stream returned {response.status_code}, expected 200"
-            )
-        content_type = response.headers.get("content-type", "").lower()
-        if not content_type.startswith("text/event-stream"):
-            raise SmokeTestError(
-                f"/v1/campaigns/stream returned content-type={content_type!r}, "
-                "expected 'text/event-stream'"
-            )
-        events = parse_sse_events(response.iter_lines())
+def check_unauthenticated_rejected(client: HttpClient) -> str:
+    response = client.post(ADS_PATH, json=account_request(VIABLE_COUNTY))
+    _expect(response, 401, f"{ADS_PATH} without access code")
+    return f"[ok] {ADS_PATH} (unauthenticated) -> 401"
 
-    if not events:
-        raise SmokeTestError("/v1/campaigns/stream emitted no SSE events")
-    if events[0][0] != "progress":
-        raise SmokeTestError(
-            f"/v1/campaigns/stream started with event {events[0][0]!r}, expected 'progress'"
-        )
-    if events[-1][0] != "done":
-        raise SmokeTestError(
-            f"/v1/campaigns/stream ended with event {events[-1][0]!r}, expected 'done'"
-        )
-    validate_campaign_payload(
-        events[-1][1],
-        str(payload["county_fips"]),
-        "/v1/campaigns/stream done",
-    )
-    return events
+
+def check_blocked_refused(client: HttpClient, headers: dict[str, str]) -> str:
+    response = client.post(ADS_PATH, json=account_request(BLOCKED_COUNTY), headers=headers)
+    body = _expect(response, 422, f"{ADS_PATH} for a blocked county")
+    if not str(body.get("detail", "")).startswith("county_does_not_close"):
+        raise SmokeTestError(f"{ADS_PATH}: blocked county refused for another reason")
+    return f"[ok] {ADS_PATH} (blocked county) -> 422"
+
+
+def check_copy(client: HttpClient, headers: dict[str, str], live_mode: bool) -> str:
+    response = client.post(ADS_PATH, json=account_request(VIABLE_COUNTY), headers=headers)
+    body = _expect(response, 200, ADS_PATH)
+    if body.get("county_fips") != VIABLE_COUNTY["county_fips"]:
+        raise SmokeTestError(f"{ADS_PATH}: unexpected county {body.get('county_fips')!r}")
+    if not isinstance(body.get("angles"), list) or not isinstance(body.get("control"), dict):
+        raise SmokeTestError(f"{ADS_PATH}: missing angles or control")
+    expected = "live" if live_mode else "simulated"
+    if body.get("source") != expected:
+        raise SmokeTestError(f"{ADS_PATH}: source={body.get('source')!r}, expected {expected!r}")
+    return f"[ok] {ADS_PATH} -> 200 (source={expected})"
+
+
+def _run_checks(client: HttpClient, code: str | None, live_mode: bool) -> list[str]:
+    headers = {ACCESS_CODE_HEADER: code} if code else {}
+    summary = [check_health(client), check_compare(client), check_signals(client)]
+    if live_mode:
+        summary.append(check_unauthenticated_rejected(client))
+    summary.append(check_blocked_refused(client, headers))
+    summary.append(check_copy(client, headers, live_mode))
+    return summary
 
 
 def run_smoke_tests(
@@ -224,52 +141,21 @@ def run_smoke_tests(
     *,
     live_mode: bool = True,
     client: HttpClient | None = None,
-    payload: Mapping[str, object] | None = None,
 ) -> list[str]:
     """Execute the full smoke test sequence and return human-readable status lines."""
     if timeout <= 0:
         raise SmokeTestError(f"timeout must be positive, got {timeout}")
     if live_mode and not code:
         raise SmokeTestError("--code is required when live mode is enabled")
-
-    request_payload: Mapping[str, object] = payload if payload is not None else DEFAULT_PAYLOAD
-    headers: dict[str, str] = {ACCESS_CODE_HEADER: code} if code else {}
-    summary: list[str] = []
-
-    def execute(active_client: HttpClient) -> None:
-        check_health(active_client, url)
-        summary.append('[ok] /health -> 200 {"status": "ok"}')
-
-        if live_mode:
-            check_unauthenticated_rejected(active_client, url, request_payload)
-            summary.append("[ok] /v1/campaigns (unauthenticated) -> 401")
-
-        campaign = check_campaign_run(active_client, url, request_payload, headers)
-        economics = campaign["unit_economics"]
-        verdict = economics.get("verdict") if isinstance(economics, dict) else "unknown"
-        summary.append(
-            f"[ok] /v1/campaigns -> 200 (fips={campaign.get('county_fips')}, verdict={verdict})"
-        )
-
-        if client is None:
-            time.sleep(2.0)
-
-        events = check_campaign_stream(active_client, url, request_payload, headers)
-        summary.append(f"[ok] /v1/campaigns/stream -> 200 ({len(events)} events, ended with done)")
-
     try:
         if client is not None:
-            execute(client)
-        else:
-            normalized = url.rstrip("/")
-            if not normalized.startswith(("http://", "https://")):
-                raise SmokeTestError(f"--url must start with http:// or https://, got {url!r}")
-            with httpx.Client(base_url=normalized, timeout=timeout) as managed_client:
-                execute(managed_client)
+            return _run_checks(client, code, live_mode)
+        if not url.startswith(("http://", "https://")):
+            raise SmokeTestError(f"--url must start with http:// or https://, got {url!r}")
+        with httpx.Client(base_url=url.rstrip("/"), timeout=timeout) as managed:
+            return _run_checks(managed, code, live_mode)
     except httpx.HTTPError as exc:
         raise SmokeTestError(f"HTTP request failed: {exc}") from exc
-
-    return summary
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
@@ -277,16 +163,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Run post-deploy smoke checks against a county-campaign-builder instance."
     )
-    parser.add_argument(
-        "--url",
-        required=True,
-        help="Base URL of the target service (for example https://service.run.app).",
-    )
-    parser.add_argument(
-        "--code",
-        default=None,
-        help="Access code sent via the X-Access-Code header for authenticated endpoints.",
-    )
+    parser.add_argument("--url", required=True, help="Base URL of the target service.")
+    parser.add_argument("--code", default=None, help="Access code for the copy route.")
     parser.add_argument(
         "--timeout",
         type=float,
@@ -296,8 +174,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--fake-mode",
         action="store_true",
-        default=False,
-        help="Skip the 401 unauthenticated check for servers running with FAKE_MODEL=1.",
+        help="For servers running with FAKE_MODEL=1: no 401 check, simulated copy expected.",
     )
     return parser.parse_args(argv)
 
@@ -315,7 +192,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     except SmokeTestError as exc:
         print(f"[fail] {exc}", file=sys.stderr)
         return 1
-
     for line in summary:
         print(line)
     return 0

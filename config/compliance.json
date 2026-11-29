@@ -1,11 +1,10 @@
 {
-  "version": "2026-11-20",
+  "version": "2026-11-28",
   "disclaimer": "Automated checks against public rule texts; not legal advice. A human reviews every package before use.",
   "character_limits": {
     "headline": 30,
     "description": 90,
-    "sms": 160,
-    "source": "Google Ads responsive search ads (headlines 30, descriptions 90); 160 characters is one GSM-7 SMS segment."
+    "source": "Google Ads responsive search ads (headlines 30, descriptions 90)."
   },
   "fair_housing": {
     "source": "42 U.S.C. 3604(c) and (e); 24 CFR 100.75 (read 2026-11-19 at law.cornell.edu)",
@@ -50,33 +49,6 @@
           "\\bsell before (the )?(neighborhood|area|values?) (changes?|declines?|drops?)\\b",
           "\\b(new|different) (people|families|residents) (are )?moving in\\b"
         ]
-      }
-    ]
-  },
-  "tcpa_sms": {
-    "source": "47 CFR 64.1200(a)(2), (a)(9), (a)(10), (c)(1), (d)(4), (f)(9) (read 2026-11-19); FCC 26-67, Federal Register 2026-21821, section B, effective 2026-11-25",
-    "opt_out_keywords": ["STOP", "QUIT", "END", "REVOKE", "OPT OUT", "CANCEL", "UNSUBSCRIBE"],
-    "rules": [
-      {
-        "rule_id": "tcpa-opt-out-in-every-sms",
-        "reference": "47 CFR 64.1200(a)(10); FCC 26-67 section B",
-        "description": "Every SMS discloses how to revoke consent with at least one standardized word (for example 'Reply STOP to opt out')."
-      },
-      {
-        "rule_id": "tcpa-sender-identification",
-        "reference": "47 CFR 64.1200(d)(4)",
-        "description": "Every SMS identifies the sender by the brand name of the package."
-      },
-      {
-        "rule_id": "tcpa-written-consent",
-        "reference": "47 CFR 64.1200(a)(2), (f)(9)",
-        "description": "The lead form shows a consent statement: the person agrees to receive automated marketing texts and calls at the number provided, consent is not a condition of any purchase, and they can reply STOP to opt out.",
-        "required_phrases": ["automated", "not a condition", "stop"]
-      },
-      {
-        "rule_id": "tcpa-quiet-hours",
-        "reference": "47 CFR 64.1200(c)(1)",
-        "description": "Texts are sent only between 8 a.m. and 9 p.m. in the recipient's local time. The package cannot schedule sends, so this always goes to human review."
       }
     ]
   },

@@ -422,7 +422,7 @@ def test_route_hides_model_failures() -> None:
     )
 
     assert response.status_code == 502
-    assert response.json() == {"detail": "campaign_failed"}
+    assert response.json() == {"detail": "copy_failed"}
 
 
 def test_live_route_needs_the_access_code() -> None:

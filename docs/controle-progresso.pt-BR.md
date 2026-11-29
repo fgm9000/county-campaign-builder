@@ -130,13 +130,14 @@ Aprovada em 2026-11-28. Código de produção só depois da Fase 0.
 - [x] Anúncios por ângulo, controle, título da landing page e perguntas
 - [x] Regras de telhado e regra dos 90 dias
 - [x] Duas rodadas com o modelo real nos três condados (2026-11-28), sem título de ângulo repetido entre condados
-- [ ] Rodada ao vivo sem afirmação proibida: a segunda deixou passar 2 frases, hoje recusadas pelas regras quando conferidas contra os textos salvos; não houve rodada depois disso
+- [x] Rodada ao vivo sem afirmação proibida: a segunda deixou passar 2 frases, que viraram regra; a rodada de 2026-11-29 (Dallas e Pinellas; Cook está vermelho e não gera) não trouxe afirmação proibida
 - Entregue no backend (`POST /v1/counties/ads`). A remoção de SMS, e-mails e venda de imóvel passou para a Fase 4, junto com a tela que ainda usa esses campos.
 
 ### Fase 4 — Tela e documentação
-- [ ] Tela nova em EN e PT
-- [ ] Remover o fluxo antigo: SMS, e-mails, venda de imóvel e rotas de campanha
-- [ ] READMEs, PRD, arquitetura, ADR, playbook, planilha e constituição
+- [x] Tela nova em EN e PT, com exemplos salvos no formato novo (aprovada em 2026-11-28)
+- [x] Exemplos salvos gerados com o modelo real (`scripts/build_examples.py --live`, 2026-11-29)
+- [x] Remover o fluxo antigo: SMS, e-mails, venda de imóvel e rotas de campanha (2026-11-28)
+- [x] READMEs, PRD, arquitetura, ADR 009, runbook, playbook, planilha e constituição (2026-11-28)
 - [ ] Revisão da copy aprovada e publicação com código de acesso
 
 ### Fase 5 — Ao vivo aberto
@@ -145,6 +146,8 @@ Aprovada em 2026-11-28. Código de produção só depois da Fase 0.
 - [ ] Selo "gerado ao vivo, não revisado" e retirada do código
 
 ## Medições (preencher com dado real, nunca estimativa)
+
+As linhas de custo, tempo, ativos reprovados e nota G-Eval são do **fluxo antigo**; faltam medir no fluxo novo.
 
 | Métrica | Alvo | Medido | Data | Fonte |
 |---------|------|--------|------|-------|
@@ -168,3 +171,4 @@ Aprovada em 2026-11-28. Código de produção só depois da Fase 0.
 | 2026-11-20 | 7 | Dockerfile multi-stage com uv e usuário não-root, workflow de deploy para Cloud Run via WIF (`deploy.yml`), script de smoke tests (`smoke_test.py`) com 17 testes unitários e runbook de infraestrutura detalhado (`deployment-runbook.pt-BR.md`). Catraca verde com 140 testes e 100% de cobertura. | Fase 7 commitada em `00b088e` |
 | 2026-11-20 | 8 | Documentação bilíngue completa: README em inglês e português com divisão IA/código/humano em destaque e links de 30 segundos, arquitetura bilíngue detalhada com diagramas Mermaid, deployment runbook em inglês e traduções dos 8 ADRs e PRD. Catraca verde mantida (140 testes, 100% de cobertura, zero problemas de lint e tipos). | Documentação commitada; recursos GCP e repositório configurados |
 | 2026-11-20 | 7/8 | Deploy em produção no Google Cloud Run (`county-campaign-builder` em `us-central1`, projeto `fgm9000-portfolio`) com Workload Identity Federation (WIF) a partir do GitHub Actions (`fgm9000/county-campaign-builder`). Smoke test em 4 etapas 100% verde (/health, 401 unauthenticated, /v1/campaigns, /v1/campaigns/stream). Latência medida de 17.05s por condado com Claude 3.5 Haiku + Sonnet. Projeto 100% implementado e testado. | Conclusão do projeto com todas as 8 fases entregues |
+| 2026-11-28 | Spec 004, Fase 4 | Removido o fluxo antigo (rotas de campanha e streaming, SMS, e-mails, venda de imóvel, verificador numérico) e refeitos testes, evals, teste de fumaça, playbook, planilha, READMEs, PRD, arquitetura, ADR 009 e runbook. A catraca passou de 314 para 254 testes porque os testes do código removido saíram; cobertura segue em 100% de `src/`, sem supressões. | Falta gerar os exemplos com o modelo real, aprovar a copy e publicar |

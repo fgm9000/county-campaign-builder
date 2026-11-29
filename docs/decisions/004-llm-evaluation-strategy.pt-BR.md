@@ -27,3 +27,13 @@ Promptfoo sai e DeepEval entra (como no briefing-scout).
 
 ## Critério de revisão
 Se o G-Eval oscilar entre rodadas acima de 0,2 no mesmo caso, rodar 3 vezes e usar a mediana.
+
+## Emenda (2026-11-28, [ADR 009](009-county-creative-brief.pt-BR.md))
+As métricas acima avaliavam o pacote de campanha, que deixou de existir. Elas foram substituídas por:
+- `FactGroundingMetric`: os ângulos são os destaques do registro oficial, e as frases de fato são escritas pelo código;
+- `CopyRulesMetric`: nenhum texto utilizável quebra uma regra;
+- `CompletenessMetric`: três títulos e uma descrição por conjunto, condado citado, sem repetição;
+- `QualificationCoverageMetric`: todo tema obrigatório coberto;
+- `ReviewHonestyMetric`: tudo o que foi recusado aparece para uma pessoa.
+
+A CI roda também rascunhos adversariais que insistem em texto proibido. A suíte com modelo real julga a copy dos três condados de referência com o mesmo juiz e confere que nenhum título de ângulo se repete entre condados.

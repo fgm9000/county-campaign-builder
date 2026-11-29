@@ -25,10 +25,10 @@ O `county-campaign-builder` é publicado como um serviço **Google Cloud Run** (
 - **Segredos e dados fora de produção:**
   - `anthropic-api-key` → injetado como variável de ambiente `ANTHROPIC_API_KEY`.
   - `county-campaign-live-access-code` → injetado como variável de ambiente `LIVE_ACCESS_CODE`.
-  - **A chave da U.S. Census API (`CENSUS_API_KEY`) NÃO vai para produção:** conforme a ADR 006, os dados do Census ACS e da NOAA Storm Events já vêm pré-computados em `data/counties.parquet` dentro da imagem Docker (somente leitura). O runtime nunca consulta a API do Census nem busca URLs livres externas (apenas chama a API da Anthropic).
+  - **A chave da U.S. Census API (`CENSUS_API_KEY`) NÃO vai para produção:** conforme a ADR 006, os dados do Census ACS e da NOAA Storm Events já vêm pré-computados em `data/counties.parquet` dentro da imagem Docker (somente leitura). O runtime nunca consulta a API do Census nem busca URLs digitadas pelo usuário; as únicas chamadas externas são a API da Anthropic e uma URL fixa do serviço de relatos de tempestade (sem chave).
 - **Configuração do serviço Cloud Run (`county-campaign-builder`):**
-  - Recursos: `--memory=512Mi`, `--cpu=1`, `--timeout=120` (necessário para o streaming SSE em `/v1/campaigns/stream`), `--min-instances=0`, `--max-instances=1`, `--concurrency=10`.
-  - Exposição e proteção: `--no-invoker-iam-check` (URL pública para o playground estático no GitHub Pages), com `FAKE_MODEL=0`, proteção por código de acesso no cabeçalho `X-Access-Code` (comparação em tempo constante via `hmac.compare_digest` + bloqueio após 5 erros/min por IP), validação estrita de código FIPS contra `data/counties.parquet`, rate limit por IP (`5 req/min`) e cota diária global (`50 req/dia`), além de `hide_input_in_errors=True` e logs JSON sem PII.
+  - Recursos: `--memory=512Mi`, `--cpu=1`, `--timeout=120` (folga para as chamadas de modelo de `/v1/counties/ads`), `--min-instances=0`, `--max-instances=1`, `--concurrency=10`.
+  - Exposição e proteção: `--no-invoker-iam-check` (URL pública para o playground estático no GitHub Pages), com `FAKE_MODEL=0`, proteção por código de acesso no cabeçalho `X-Access-Code` (comparação em tempo constante via `hmac.compare_digest` + bloqueio após 5 erros/min por IP), validação estrita de código FIPS contra `data/counties.parquet`, recusa de condado que não fecha a conta, rate limit por IP (`5 req/min`) e cota diária global (`50 req/dia`) na rota de copy, um limite separado de `30 req/min` por IP na comparação e nos sinais (sem código e sem modelo), além de `hide_input_in_errors=True` e logs JSON sem PII.
 
 ---
 
@@ -394,11 +394,13 @@ unset LIVE_CODE
 
 O script valida, em sequência:
 - `GET /health` → HTTP `200` com `{"status": "ok"}`.
-- `POST /v1/campaigns` **sem** cabeçalho `X-Access-Code` → HTTP `401` (confirma que a proteção do modo ao vivo está ativa).
-- `POST /v1/campaigns` **com** `X-Access-Code` (condado padrão `48113` — Dallas County, TX) → HTTP `200` e payload `CountyCampaign` válido (`status="success"`, `unit_economics.verdict` válido e `assets`).
-- `POST /v1/campaigns/stream` **com** `X-Access-Code` → HTTP `200`, `Content-Type: text/event-stream`, iniciando com evento `progress` e encerrando com evento `done` contendo o `CountyCampaign` válido.
+- `POST /v1/counties/compare` → HTTP `200`, com apenas o segundo condado (Cook, clique caro) bloqueado.
+- `GET /v1/counties/48113/signals` → HTTP `200` com `standouts` e `recent` (serviço de relatos indisponível é informado, não reprova).
+- `POST /v1/counties/ads` **sem** `X-Access-Code` → HTTP `401` (confirma que a proteção do modo ao vivo está ativa).
+- `POST /v1/counties/ads` para um condado que não fecha → HTTP `422` (`county_does_not_close`), sem chamar o modelo.
+- `POST /v1/counties/ads` **com** `X-Access-Code` (condado `48113`) → HTTP `200`, um pacote do condado com `source="live"`. Este pedido chama o modelo e é cobrado.
 
-*(Se quiser testar uma instância local rodando com `FAKE_MODEL=1`, passe `--fake-mode` para pular a checagem de `401`.)*
+*(Se quiser testar uma instância local rodando com `FAKE_MODEL=1`, passe `--fake-mode`: ele pula a checagem de `401` e espera copy simulada.)*
 
 ### 5.3 Conectar o front-end estático (`web/config.json`) e publicar o GitHub Pages
 
@@ -450,7 +452,7 @@ gcloud run services logs read "$SERVICE_NAME" \
    - Configure o limite mensal de gasto (**spend limit**) de **US$ 30/mês** diretamente no console da Anthropic (`console.anthropic.com`, em *Billing / Spend Limits*).
    - O GCP **não** controla nem enxerga o consumo da API da Anthropic. Configure e confirme o valor salvo de US$ 30 antes de distribuir qualquer código de acesso.
 2. **Camadas de proteção contra abuso na própria API:**
-   - Código de acesso obrigatório em `/v1/campaigns` e `/v1/campaigns/stream` (`X-Access-Code`).
+   - Código de acesso obrigatório em `/v1/counties/ads` (`X-Access-Code`).
    - Bloqueio de força bruta: máximo de `5` tentativas inválidas de código por minuto por IP (`MAX_FAILED_CODES_PER_MINUTE=5`).
    - Rate limit por IP (`RATE_LIMIT_PER_MINUTE=5`) e cota diária global em UTC (`DAILY_QUOTA=50` requisições/dia por instância; como `--max-instances=1`, há no máximo uma instância ativa).
 3. **Custo de infraestrutura GCP:**
@@ -500,11 +502,11 @@ Em seguida:
 
 ### 6.4 Como desligar o modo ao vivo se necessário
 
-Os cenários pré-computados do GitHub Pages (`web/examples.json`) funcionam de forma 100% estática e não dependem do Cloud Run. Caso precise interromper o modo ao vivo por segurança ou controle de custos, escolha uma das opções abaixo (da menos para a mais drástica):
+Os exemplos salvos do GitHub Pages (`web/examples.json`) são estáticos; comparar condados, ler sinais e escrever copy dependem do Cloud Run. Caso precise interromper o modo ao vivo por segurança ou controle de custos, escolha uma das opções abaixo (da menos para a mais drástica):
 
 1. **Rotacionar `county-campaign-live-access-code` para um valor secreto não compartilhado (recomendado):**
    - Execute o procedimento da seção 6.3 com um novo valor aleatório e não o divulgue.
-   - Todas as chamadas a `/v1/campaigns` e `/v1/campaigns/stream` passam a receber HTTP `401` imediatamente (sem gastar tokens da Anthropic), enquanto `/health` continua respondendo `200`.
+   - Todas as chamadas a `/v1/counties/ads` passam a receber HTTP `401` imediatamente (sem gastar tokens da Anthropic), enquanto comparação, sinais e `/health` continuam funcionando.
    - > **Não remova `ANTHROPIC_API_KEY` ou `LIVE_ACCESS_CODE` com `FAKE_MODEL=0`:** o `Settings` valida a presença de ambos na inicialização; sem um deles, o contêiner falha ao subir e o `/health` para de responder.
 
 2. **Reativar a exigência de IAM no Cloud Run (bloqueio na borda do Google):**

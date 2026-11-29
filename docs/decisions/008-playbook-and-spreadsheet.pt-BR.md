@@ -1,6 +1,6 @@
 # ADR 008 — Playbook não-código e planilha
 
-> 🇧🇷 PT-BR | 🇺🇸 [EN](008-playbook-and-spreadsheet.md) · Status: Aceita (Portão 2, 2026-11-19) · Data: 2026-11-19
+> 🇧🇷 PT-BR | 🇺🇸 [EN](008-playbook-and-spreadsheet.md) · Status: Substituída pelo [ADR 009](009-county-creative-brief.pt-BR.md) em 2026-11-28 · Data: 2026-11-19
 
 ## Contexto
 A vaga pede processos que outras pessoas sigam, sem exigir programação (RF-10).

@@ -25,13 +25,18 @@ from county_campaign_builder.copy_graph import (
     create_copy_dependencies,
     write_county_copy,
 )
-from county_campaign_builder.county_data import load_county_table
+from county_campaign_builder.county_data import (
+    COOK_FIPS,
+    DALLAS_FIPS,
+    PINELLAS_FIPS,
+    load_county_table,
+)
 from county_campaign_builder.models import AdSet, CountyPackage, CountySignals
 from county_campaign_builder.recent import StormReportClient
 from county_campaign_builder.settings import Settings
 from county_campaign_builder.signals import standouts
 
-REFERENCE_COUNTIES = ("48113", "12103", "17031")
+REFERENCE_COUNTIES = (DALLAS_FIPS, PINELLAS_FIPS, COOK_FIPS)
 
 
 def write_packages(

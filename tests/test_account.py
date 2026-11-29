@@ -2,50 +2,51 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from county_campaign_builder.api import create_app
-from county_campaign_builder.county_data import CountyRecord
-from county_campaign_builder.domain import VerticalConfig
-from county_campaign_builder.economics import conversion_scenarios, evaluate_county_account
-from county_campaign_builder.graph import CampaignDependencies, create_default_dependencies
-from county_campaign_builder.limits import StrictRateLimiter
-from county_campaign_builder.llm import (
+from county_campaign_builder.copy_client import AdSetDraft, FakeCopyClient
+from county_campaign_builder.copy_graph import create_copy_dependencies
+from county_campaign_builder.county_data import (
     COOK_FIPS,
     DALLAS_FIPS,
     PINELLAS_FIPS,
-    FakeModelClient,
-    TriggerInterpretationOutput,
+    CountyRecord,
+    load_county_table,
 )
-from county_campaign_builder.models import AccountRequest, CountyCpc, NumericRange
+from county_campaign_builder.economics import conversion_scenarios, evaluate_county_account
+from county_campaign_builder.limits import StrictRateLimiter
+from county_campaign_builder.models import (
+    AccountRequest,
+    AngleBrief,
+    CountyCpc,
+    NumericRange,
+)
 from county_campaign_builder.settings import Settings
+from tests.support import storm_reports
 
 CPC = {DALLAS_FIPS: (2.0, 4.0), PINELLAS_FIPS: (4.5, 9.0), COOK_FIPS: (11.0, 15.0)}
 
 
-class _SpyModel(FakeModelClient):
-    """Counts how often the pipeline reaches the model."""
+class _SpyModel(FakeCopyClient):
+    """Counts how often a request reaches the model."""
 
     def __init__(self) -> None:
         super().__init__()
         self.calls = 0
 
-    def interpret_triggers(
-        self,
-        county: CountyRecord,
-        vertical_config: VerticalConfig,
-    ) -> TriggerInterpretationOutput:
+    def write_ads(self, county_name: str, brief: AngleBrief | None, topic: str) -> AdSetDraft:
         self.calls += 1
-        return super().interpret_triggers(county, vertical_config)
+        return super().write_ads(county_name, brief, topic)
 
 
 @pytest.fixture(scope="module")
-def deps() -> CampaignDependencies:
-    return create_default_dependencies(Settings(fake_model=True))
+def table() -> dict[str, CountyRecord]:
+    return load_county_table(Path(__file__).resolve().parents[1] / "data" / "counties.parquet")
 
 
 def _cost(fips: str) -> CountyCpc:
@@ -63,11 +64,13 @@ def _request(*fips: str, acceptance: float | None = None) -> AccountRequest:
     )
 
 
-def _client(deps: CampaignDependencies, per_minute: int = 100) -> TestClient:
+def _client(model: FakeCopyClient | None = None, per_minute: int = 100) -> TestClient:
+    settings = Settings(fake_model=True)
     app = create_app(
-        settings=Settings(fake_model=True),
-        deps=deps,
+        settings=settings,
         compare_limiter=StrictRateLimiter(per_minute, 1000),
+        storm_reports=storm_reports(),
+        copy_deps=create_copy_dependencies(settings, model or FakeCopyClient()),
     )
     return TestClient(app)
 
@@ -86,7 +89,7 @@ def test_conversion_scenarios_apply_the_margin_and_never_pass_one() -> None:
     ],
 )
 def test_account_reproduces_the_spec_example(
-    deps: CampaignDependencies,
+    table: dict[str, CountyRecord],
     fips: str,
     verdicts: tuple[str, str, str],
     overall: str,
@@ -94,7 +97,7 @@ def test_account_reproduces_the_spec_example(
 ) -> None:
     request = _request(fips)
 
-    account = evaluate_county_account(request, request.counties[0], deps.county_table[fips])
+    account = evaluate_county_account(request, request.counties[0], table[fips])
 
     assert tuple(s.verdict for s in account.scenarios) == verdicts
     assert [s.max_cpc_usd for s in account.scenarios] == [6.0, 7.5, 9.0]
@@ -102,15 +105,13 @@ def test_account_reproduces_the_spec_example(
     assert account.blocked is (overall == "red")
     assert (account.break_even_cvr.min, account.break_even_cvr.max) == pytest.approx(break_even)
     assert account.best_max_cpc_usd == 9.0
-    assert account.owner_occupied == deps.county_table[fips].owner_occupied
+    assert account.owner_occupied == table[fips].owner_occupied
 
 
-def test_acceptance_rate_lowers_what_a_click_can_cost(deps: CampaignDependencies) -> None:
+def test_acceptance_rate_lowers_what_a_click_can_cost(table: dict[str, CountyRecord]) -> None:
     request = _request(PINELLAS_FIPS, acceptance=0.7)
 
-    account = evaluate_county_account(
-        request, request.counties[0], deps.county_table[PINELLAS_FIPS]
-    )
+    account = evaluate_county_account(request, request.counties[0], table[PINELLAS_FIPS])
 
     assert account.scenarios[1].conversion_rate == 0.06
     assert account.scenarios[1].max_cpc_usd == 5.25
@@ -142,11 +143,9 @@ def test_account_request_rejects_unusable_numbers(override: dict[str, object]) -
         AccountRequest.model_validate(payload)
 
 
-def test_compare_route_returns_counties_in_order_without_calling_the_model(
-    deps: CampaignDependencies,
-) -> None:
+def test_compare_route_returns_counties_in_order_without_calling_the_model() -> None:
     spy = _SpyModel()
-    client = _client(replace(deps, model=spy))
+    client = _client(spy)
     body = _request(COOK_FIPS, DALLAS_FIPS).model_dump(mode="json")
 
     response = client.post("/v1/counties/compare", json=body)
@@ -159,42 +158,20 @@ def test_compare_route_returns_counties_in_order_without_calling_the_model(
     assert spy.calls == 0
 
 
-def test_compare_route_rejects_unknown_county(deps: CampaignDependencies) -> None:
+def test_compare_route_rejects_unknown_county() -> None:
     body = _request(DALLAS_FIPS).model_dump(mode="json")
     body["counties"][0]["county_fips"] = "99999"
 
-    response = _client(deps).post("/v1/counties/compare", json=body)
+    response = _client().post("/v1/counties/compare", json=body)
 
     assert response.status_code == 422
     assert "99999" in response.json()["detail"]
 
 
-def test_compare_route_is_rate_limited(deps: CampaignDependencies) -> None:
-    client = _client(deps, per_minute=1)
+def test_compare_route_is_rate_limited() -> None:
+    client = _client(per_minute=1)
     body = _request(DALLAS_FIPS).model_dump(mode="json")
 
     statuses = [client.post("/v1/counties/compare", json=body).status_code for _ in range(2)]
 
     assert statuses == [200, 429]
-
-
-@pytest.mark.parametrize("path", ["/v1/campaigns", "/v1/campaigns/stream"])
-@pytest.mark.parametrize("multi", [False, True])
-def test_red_county_is_refused_before_the_model_is_called(
-    deps: CampaignDependencies, path: str, multi: bool
-) -> None:
-    spy = _SpyModel()
-    body: dict[str, object] = {
-        "vertical": "motivated_seller",
-        "bid_per_lead_usd": 125.0,
-        "cpc_usd": {"min": 11.0, "max": 15.0},
-        "landing_cvr": {"min": 0.048, "max": 0.072},
-    }
-    body |= {"county_fips_list": [COOK_FIPS]} if multi else {"county_fips": COOK_FIPS}
-
-    response = _client(replace(deps, model=spy)).post(path, json=body)
-
-    assert response.status_code == 422
-    assert response.json()["detail"].startswith("county_does_not_close")
-    assert "8.8%" in response.json()["detail"]
-    assert spy.calls == 0

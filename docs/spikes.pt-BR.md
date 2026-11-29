@@ -1,5 +1,7 @@
 # Spikes de risco — Fase 1
 
+> **Histórico.** Verificações da primeira versão. As fontes de dados continuam válidas; o objetivo atual está no [ADR 009](decisions/009-county-creative-brief.pt-BR.md).
+
 > 🇧🇷 PT-BR · Data: 2026-11-19 · Base: [plano-implementacao.pt-BR.md](plano-implementacao.pt-BR.md), Fase 1
 
 ## Spike 1 — Formato da NOAA Storm Events

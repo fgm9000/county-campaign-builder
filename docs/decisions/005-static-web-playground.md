@@ -22,3 +22,6 @@ None.
 
 ## Review Criterion
 If in the 30-second test a reader cannot find the traffic light, move the table above the intro copy.
+
+## Amendment (2026-11-28, [ADR 009](009-county-creative-brief.md))
+The screen follows the new flow: the account form and comparison table, then signals, angles with a control, questions, the review list and what the data does not say. There is no separate live tab: writing live copy sits inside each county, with the access code. The playbook and spreadsheet links are on the repository, and the page safeguards are unchanged.

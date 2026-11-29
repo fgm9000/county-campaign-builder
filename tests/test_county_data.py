@@ -142,7 +142,7 @@ def test_census_percentages_are_null_when_the_denominator_is_zero(census: pl.Dat
     assert mckinley["free_and_clear_pct"] is None
 
 
-def test_motivated_seller_signals_long_tenure_and_free_and_clear(census: pl.DataFrame) -> None:
+def test_census_derives_long_tenure_and_free_and_clear(census: pl.DataFrame) -> None:
     dallas = _row(census, DALLAS)
     assert dallas["owner_long_tenure_pct"] == 18.04
     assert dallas["free_and_clear_pct"] == 30.07

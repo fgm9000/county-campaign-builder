@@ -22,3 +22,6 @@ Nenhuma.
 
 ## Critério de revisão
 Se no teste de 30 segundos a pessoa não achar o semáforo, a tabela sobe para antes do texto de abertura.
+
+## Emenda (2026-11-28, [ADR 009](009-county-creative-brief.pt-BR.md))
+A tela segue o fluxo novo: formulário da conta e tabela de comparação, depois sinais, ângulos com controle, perguntas, lista de revisão e o que o dado não diz. Não há aba separada para o modo ao vivo: a escrita ao vivo fica dentro de cada condado, com o código de acesso. As proteções da página continuam as mesmas.

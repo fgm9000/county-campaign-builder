@@ -27,3 +27,13 @@ Promptfoo is replaced by DeepEval (as in `briefing-scout`).
 
 ## Review Criterion
 If G-Eval varies by more than 0.2 across runs on the same case, run 3 times and take the median.
+
+## Amendment (2026-11-28, [ADR 009](009-county-creative-brief.md))
+The metrics above evaluated the campaign pack, which no longer exists. They are replaced by:
+- `FactGroundingMetric`: angles equal the standouts of the official record, and fact sentences are written by code;
+- `CopyRulesMetric`: no usable text breaks a wording rule;
+- `CompletenessMetric`: three headlines and a description per ad set, county named, no repeats;
+- `QualificationCoverageMetric`: every required topic covered;
+- `ReviewHonestyMetric`: everything refused is listed for a person.
+
+CI also runs adversarial stand-in drafts that insist on forbidden text. The live suite judges the copy of the three reference counties with the same judge model and checks that no angle headline repeats between counties.

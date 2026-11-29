@@ -1,6 +1,6 @@
 # ADR 008 — No-Code Playbook and Spreadsheet
 
-> 🇺🇸 EN | 🇧🇷 [PT-BR](008-playbook-and-spreadsheet.pt-BR.md) · Status: Accepted (Gate 2, 2026-11-19) · Date: 2026-11-19
+> 🇺🇸 EN | 🇧🇷 [PT-BR](008-playbook-and-spreadsheet.pt-BR.md) · Status: Superseded by [ADR 009](009-county-creative-brief.md) on 2026-11-28 · Date: 2026-11-19
 
 ## Context
 The job posting asks for processes that other people can follow without requiring coding (RF-10).

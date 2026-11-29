@@ -26,3 +26,8 @@ None beyond `--timeout=120` (SSE), already accepted in `briefing-scout`. Initial
 
 ## Review Criterion
 Cold start above 15 s or RAM above 400 MB.
+
+## Amendment (2026-11-28)
+- The server now makes a second kind of outbound call: one fixed storm report service URL, with parameters built from the server clock and the state of a validated county. No user-typed URL is fetched.
+- Streaming routes were removed; the 120 s timeout remains for the copy route.
+- Comparison and signal routes need no access code and have their own per-IP limit.

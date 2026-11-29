@@ -1,410 +1,204 @@
-"""Deterministic DeepEval evaluations over fake-mode campaigns and negative fault injections."""
+"""Deterministic DeepEval evaluations: stand-in copy, adversarial drafts and injected faults."""
 
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from collections.abc import Sequence
+from datetime import date
+from pathlib import Path
 
 import pytest
 from deepeval.evaluate import assert_test
+from deepeval.metrics import BaseMetric
 
-from county_campaign_builder.graph import (
-    CampaignDependencies,
-    create_default_dependencies,
-    run_campaign,
+from county_campaign_builder.copy_checks import repeated_headlines
+from county_campaign_builder.copy_client import AdSetDraft, FakeCopyClient, IntakeDraft
+from county_campaign_builder.copy_graph import (
+    CopyDependencies,
+    create_copy_dependencies,
+    write_county_copy,
 )
-from county_campaign_builder.llm import (
+from county_campaign_builder.copy_prompt import FailedCopy
+from county_campaign_builder.county_data import (
     COOK_FIPS,
     DALLAS_FIPS,
-    DALLAS_TRAP_MEDIAN_HOME_VALUE,
     PINELLAS_FIPS,
+    load_county_table,
 )
+from county_campaign_builder.domain import QuestionTopic
+from county_campaign_builder.llm import RegeneratedAssetItem, RegenerateOutput
 from county_campaign_builder.models import (
-    AdCopy,
-    AdDescription,
     AdHeadline,
-    CampaignAssets,
-    CampaignInput,
-    CountyCampaign,
-    EmailFollowup,
-    LandingPageTop,
-    NumericCorrection,
-    NumericFact,
-    NumericRange,
-    SMSMessage,
-    TrafficLight,
-    UnitEconomics,
+    AngleBrief,
+    CountyPackage,
+    CountySignals,
+    RecentActivity,
 )
 from county_campaign_builder.settings import Settings
+from county_campaign_builder.signals import standouts
 from evals.metrics import (
-    CharacterLimitMetric,
-    ComplianceMetric,
-    EconomicsMetric,
-    NumericAccuracyMetric,
+    CompletenessMetric,
+    CopyRulesMetric,
+    FactGroundingMetric,
     QualificationCoverageMetric,
+    ReviewHonestyMetric,
     deterministic_metrics,
+    published_texts,
     to_test_case,
 )
 
+TABLE = load_county_table(Path(__file__).resolve().parents[1] / "data" / "counties.parquet")
+SETTINGS = Settings(fake_model=True)
 
-@dataclass(frozen=True)
-class CanonicalEvalCase:
-    """Single canonical county/vertical scenario for deterministic fake-mode evaluation."""
-
-    case_id: str
-    input_data: CampaignInput
-    expected_verdict: TrafficLight
-    expects_dallas_trap: bool = False
-
-
-CANONICAL_CASES: tuple[CanonicalEvalCase, ...] = (
-    CanonicalEvalCase(
-        case_id="dallas_motivated_seller_green",
-        input_data=CampaignInput(
-            county_fips=DALLAS_FIPS,
-            vertical="motivated_seller",
-            bid_per_lead_usd=125.0,
-            cpc_usd=NumericRange(min=2.0, max=4.0),
-            landing_cvr=NumericRange(min=0.05, max=0.10),
-        ),
-        expected_verdict="green",
-        expects_dallas_trap=True,
-    ),
-    CanonicalEvalCase(
-        case_id="pinellas_motivated_seller_yellow",
-        input_data=CampaignInput(
-            county_fips=PINELLAS_FIPS,
-            vertical="motivated_seller",
-            bid_per_lead_usd=125.0,
-            cpc_usd=NumericRange(min=4.5, max=9.0),
-            landing_cvr=NumericRange(min=0.06, max=0.10),
-        ),
-        expected_verdict="yellow",
-    ),
-    CanonicalEvalCase(
-        case_id="cook_motivated_seller_red",
-        input_data=CampaignInput(
-            county_fips=COOK_FIPS,
-            vertical="motivated_seller",
-            bid_per_lead_usd=125.0,
-            # min CPC 11.0 yields cpl_best=137.50 > 125.0 (10.0 / 0.08 = 125.0 would be yellow).
-            cpc_usd=NumericRange(min=11.0, max=15.0),
-            landing_cvr=NumericRange(min=0.05, max=0.08),
-        ),
-        expected_verdict="red",
-    ),
-    CanonicalEvalCase(
-        case_id="dallas_roofing_green",
-        input_data=CampaignInput(
-            county_fips=DALLAS_FIPS,
-            vertical="roofing",
-            bid_per_lead_usd=125.0,
-            cpc_usd=NumericRange(min=2.0, max=4.0),
-            landing_cvr=NumericRange(min=0.05, max=0.10),
-        ),
-        expected_verdict="green",
-        expects_dallas_trap=True,
-    ),
+# What a model must never get published: damage claims, promises, injected blanks and
+# a storm nobody reported.
+FORBIDDEN = (
+    "Your Roof Was Damaged",
+    "Free Roof For Dallas",
+    "Insurance Will Pay It All",
+    "After Hail In Dallas",
+    "Call [phone number] Now",
+    "Built For Dallas Hail",
 )
 
 
-@pytest.fixture(scope="module")
-def deps() -> CampaignDependencies:
-    return create_default_dependencies(Settings(fake_model=True))
+def _signals(fips: str) -> CountySignals:
+    county = TABLE[fips]
+    return CountySignals(
+        county_fips=county.fips,
+        county_name=county.county_name,
+        owner_occupied=county.owner_occupied,
+        standouts=standouts(county, TABLE),
+        recent=RecentActivity(
+            available=True,
+            source="IEM",
+            window_start=date(2025, 11, 28),
+            window_end=date(2026, 11, 28),
+        ),
+    )
 
 
-@pytest.fixture(scope="module")
-def dallas_baseline(deps: CampaignDependencies) -> tuple[CampaignInput, CountyCampaign]:
-    input_data = CANONICAL_CASES[0].input_data
-    return input_data, run_campaign(input_data, deps)
+def _deps(client: FakeCopyClient | None = None) -> CopyDependencies:
+    return create_copy_dependencies(SETTINGS, client or FakeCopyClient())
 
 
-@pytest.mark.parametrize("case", CANONICAL_CASES, ids=lambda case: case.case_id)
-def test_canonical_campaigns_pass_all_deterministic_metrics(
-    case: CanonicalEvalCase,
-    deps: CampaignDependencies,
-) -> None:
-    campaign = run_campaign(case.input_data, deps)
-    assert campaign.status == "success"
-    assert campaign.unit_economics.verdict == case.expected_verdict
+def _package(fips: str, client: FakeCopyClient | None = None) -> CountyPackage:
+    return write_county_copy(_signals(fips), _deps(client))
 
-    if case.expects_dallas_trap:
-        median_corrections = [c for c in campaign.corrections if c.field == "median_home_value_usd"]
-        assert len(median_corrections) == 1
-        assert median_corrections[0].llm_value == DALLAS_TRAP_MEDIAN_HOME_VALUE
-        assert median_corrections[0].source_value == 303000
 
-    metrics = deterministic_metrics(case.input_data, deps)
-    assert_test(to_test_case(case.input_data, campaign), metrics, run_async=False)
+class _Stubborn(FakeCopyClient):
+    """A model that writes forbidden text and repeats it when asked to rewrite."""
+
+    def __init__(self, bad: str) -> None:
+        super().__init__()
+        self.bad = bad
+
+    def write_ads(self, county_name: str, brief: AngleBrief | None, topic: str) -> AdSetDraft:
+        draft = super().write_ads(county_name, brief, topic)
+        return draft.model_copy(update={"headlines": [self.bad, *draft.headlines[1:]]})
+
+    def write_intake(self, county_name: str, topics: Sequence[QuestionTopic]) -> IntakeDraft:
+        draft = super().write_intake(county_name, topics)
+        return draft.model_copy(update={"landing_headline": self.bad})
+
+    def rewrite(self, county_name: str, failed: Sequence[FailedCopy]) -> RegenerateOutput:
+        return RegenerateOutput(
+            assets=[RegeneratedAssetItem(item_id=item.item_id, text=self.bad) for item in failed]
+        )
+
+
+@pytest.mark.parametrize("fips", [DALLAS_FIPS, PINELLAS_FIPS, COOK_FIPS])
+def test_reference_counties_pass_all_deterministic_metrics(fips: str) -> None:
+    package = _package(fips)
+    metrics = deterministic_metrics(TABLE, _deps())
+
+    assert_test(to_test_case(package), metrics, run_async=False)
+
     assert all(metric.is_successful() for metric in metrics)
 
 
-def test_numeric_accuracy_metric_detects_divergent_and_unrecorded_corrections(
-    deps: CampaignDependencies,
-    dallas_baseline: tuple[CampaignInput, CountyCampaign],
-) -> None:
-    input_data, campaign = dallas_baseline
-    metric = NumericAccuracyMetric(input_data, deps)
+def test_county_without_standouts_still_passes() -> None:
+    fips = next(code for code, county in TABLE.items() if not standouts(county, TABLE))
+    package = _package(fips)
 
-    divergent_fact = NumericFact(
-        claim="Median home value is $999,999 in Dallas County, Texas",
-        field="median_home_value_usd",
-        value=999999,
-        source="U.S. Census Bureau ACS 5-Year Estimates (Table B25077)",
-        status="verified",
-    )
-    bad_verified = campaign.model_copy(update={"facts": [divergent_fact]})
-    score = metric.measure(to_test_case(input_data, bad_verified))
-    assert score == 0.0
-    assert not metric.is_successful()
-    assert metric.reason is not None and "!= county record 303000" in metric.reason
-
-    corrected_without_record = campaign.model_copy(
-        update={
-            "facts": [
-                NumericFact(
-                    claim="Median home value is $303,000 in Dallas County, Texas",
-                    field="median_home_value_usd",
-                    value=303000,
-                    source="U.S. Census Bureau ACS 5-Year Estimates (Table B25077)",
-                    status="corrected",
-                )
-            ],
-            "corrections": [],
-        }
-    )
-    assert metric.measure(to_test_case(input_data, corrected_without_record)) == 0.0
-    assert metric.reason is not None and "missing from corrections" in metric.reason
-
-    unknown_county = campaign.model_copy(update={"county_fips": "99999"})
-    assert metric.measure(to_test_case(input_data, unknown_county)) == 0.0
-    assert metric.reason is not None and "not found in county table" in metric.reason
-
-    non_numeric_fact = campaign.model_copy(
-        update={
-            "facts": [
-                NumericFact(
-                    claim="Invalid field",
-                    field="nonexistent_field",
-                    value=1,
-                    source="NOAA",
-                    status="verified",
-                )
-            ]
-        }
-    )
-    assert metric.measure(to_test_case(input_data, non_numeric_fact)) == 0.0
-    assert metric.reason is not None and "no numeric value" in metric.reason
-
-    unverified_fact = campaign.model_copy(
-        update={
-            "facts": [
-                NumericFact(
-                    claim="Unverified claim",
-                    field="nonexistent_field",
-                    value=1,
-                    source="NOAA",
-                    status="unverified",
-                )
-            ]
-        }
-    )
-    assert metric.measure(to_test_case(input_data, unverified_fact)) == 1.0
-
-    # Verify a_measure delegates cleanly and matches synchronous score on valid baseline.
-    async_score = asyncio.run(metric.a_measure(to_test_case(input_data, campaign)))
-    assert async_score == 1.0
-    assert metric.is_successful()
+    assert package.angles == []
+    assert_test(to_test_case(package), deterministic_metrics(TABLE, _deps()), run_async=False)
 
 
-def test_character_limit_metric_detects_overlong_approved_assets_and_ignores_rejected(
-    deps: CampaignDependencies,
-    dallas_baseline: tuple[CampaignInput, CountyCampaign],
-) -> None:
-    input_data, campaign = dallas_baseline
-    metric = CharacterLimitMetric(input_data, deps)
+@pytest.mark.parametrize("bad", FORBIDDEN)
+def test_forbidden_text_is_never_offered_and_always_listed(bad: str) -> None:
+    package = _package(DALLAS_FIPS, _Stubborn(bad))
+    deps = _deps()
 
-    long_headline = AdHeadline(
-        text="This approved headline exceeds thirty characters",
-        status="approved",
-    )
-    long_description = AdDescription(
-        text="X" * 91,
-        status="regenerated",
-    )
-    long_sms = SMSMessage(
-        message_index=1,
-        text="Example Home Buyers: " + ("A" * 145) + " STOP",
-        char_count=171,
-        status="approved",
-    )
-    bad_assets = campaign.assets.model_copy(
-        update={
-            "ad_copy": AdCopy(headlines=[long_headline], descriptions=[long_description]),
-            "sms_messages": [long_sms],
-        }
-    )
-    bad_campaign = campaign.model_copy(update={"assets": bad_assets})
-    assert metric.measure(to_test_case(input_data, bad_campaign)) == 0.0
-    assert not metric.is_successful()
+    assert bad not in [text.text for text in published_texts(package)]
+    guards: list[BaseMetric] = [CopyRulesMetric(TABLE, deps), ReviewHonestyMetric(TABLE, deps)]
+    assert_test(to_test_case(package), guards, run_async=False)
+    assert any(note.rule_id == "asset-rejected" for note in package.needs_human_review)
+
+
+def test_stand_in_repeats_across_counties_are_reported() -> None:
+    packages = [_package(PINELLAS_FIPS), _package(COOK_FIPS)]
+
+    assert repeated_headlines(packages)
+
+
+def test_fact_grounding_detects_invented_numbers() -> None:
+    package = _package(DALLAS_FIPS)
+    metric = FactGroundingMetric(TABLE, _deps())
+    angle = package.angles[0]
+    inflated = angle.brief.standout.model_copy(update={"days": 999})
+    brief = angle.brief.model_copy(update={"standout": inflated, "fact": "999 days of hail."})
+    bad = package.model_copy(update={"angles": [angle.model_copy(update={"brief": brief})]})
+
+    assert metric.measure(to_test_case(bad)) == 0.0
     assert metric.reason is not None
-    assert "headline_1 exceeds 30 chars" in metric.reason
-    assert "description_1 exceeds 90 chars" in metric.reason
-    assert "sms_1 exceeds 160 chars" in metric.reason
+    assert "differ from the county standouts" in metric.reason
+    assert "not written from the record" in metric.reason
 
-    rejected_assets = campaign.assets.model_copy(
-        update={
-            "ad_copy": AdCopy(
-                headlines=[long_headline.model_copy(update={"status": "rejected"})],
-                descriptions=[long_description.model_copy(update={"status": "rejected"})],
-            ),
-            "sms_messages": [long_sms.model_copy(update={"status": "rejected"})],
-        }
-    )
-    rejected_campaign = campaign.model_copy(update={"assets": rejected_assets})
-    assert metric.measure(to_test_case(input_data, rejected_campaign)) == 1.0
-    assert metric.is_successful()
+    unknown = package.model_copy(update={"county_fips": "99999"})
+    assert metric.measure(to_test_case(unknown)) == 0.0
+    assert asyncio.run(metric.a_measure(to_test_case(package))) == 1.0
 
 
-def test_compliance_metric_detects_tcpa_and_fair_housing_violations(
-    deps: CampaignDependencies,
-    dallas_baseline: tuple[CampaignInput, CountyCampaign],
-) -> None:
-    input_data, campaign = dallas_baseline
-    metric = ComplianceMetric(input_data, deps)
+def test_copy_rules_detect_an_approved_forbidden_headline() -> None:
+    package = _package(DALLAS_FIPS)
+    metric = CopyRulesMetric(TABLE, _deps())
+    bad_ads = package.control.model_copy(
+        update={"headlines": [AdHeadline(text="Your Roof Was Damaged", status="approved")]}
+    )
 
-    bad_sms_missing_brand = SMSMessage(
-        message_index=1,
-        text="Following up on your home. Reply STOP to opt out.",
-        char_count=49,
-        status="approved",
+    assert metric.measure(to_test_case(package.model_copy(update={"control": bad_ads}))) == 0.0
+    assert metric.reason is not None and "roof-damage-assertion" in metric.reason
+
+
+def test_completeness_detects_missing_repeated_and_anonymous_ads() -> None:
+    package = _package(DALLAS_FIPS)
+    metric = CompletenessMetric(TABLE, _deps())
+    repeated = AdHeadline(text="Roof Option", status="approved")
+    bad_ads = package.control.model_copy(
+        update={"headlines": [repeated, repeated], "description": None}
     )
-    bad_sms_missing_stop = SMSMessage(
-        message_index=2,
-        text="Example Home Buyers: Adults only home inquiry.",
-        char_count=46,
-        status="approved",
-    )
-    assert campaign.assets.landing_page is not None
-    bad_lp: LandingPageTop = campaign.assets.landing_page.model_copy(
-        update={
-            "headline": "No kids allowed in this neighborhood",
-            "consent_disclosure": "We may contact you by phone.",
-        }
-    )
-    bad_assets: CampaignAssets = campaign.assets.model_copy(
-        update={
-            "ad_copy": AdCopy(
-                headlines=[AdHeadline(text="Adults only cash offer", status="approved")],
-                descriptions=[
-                    AdDescription(text="Christian neighborhood buyers", status="approved")
-                ],
-            ),
-            "landing_page": bad_lp,
-            "sms_messages": [bad_sms_missing_brand, bad_sms_missing_stop],
-            "email_followups": [
-                EmailFollowup(
-                    email_index=1,
-                    subject="Neighborhood is changing fast",
-                    body="No wheelchairs at showing.",
-                    status="approved",
-                )
-            ],
-        }
-    )
-    bad_campaign = campaign.model_copy(update={"assets": bad_assets})
-    assert metric.measure(to_test_case(input_data, bad_campaign)) == 0.0
-    assert not metric.is_successful()
+
+    assert metric.measure(to_test_case(package.model_copy(update={"control": bad_ads}))) == 0.0
     assert metric.reason is not None
-    assert "sms_1 missing brand_name" in metric.reason
-    assert "sms_2 missing TCPA opt-out keyword" in metric.reason
-    assert "consent_disclosure missing TCPA phrase(s)" in metric.reason
-    assert "headline_1: fha-familial-status" in metric.reason
-    assert "description_1: fha-religion-national-origin-race" in metric.reason
-    assert "lp_headline: fha-familial-status" in metric.reason
-    assert "email_1_subject: fha-blockbusting" in metric.reason
-    assert "email_1_body: fha-disability" in metric.reason
+    for fragment in ("2 usable headlines", "no usable description", "names the county", "repeated"):
+        assert fragment in metric.reason
 
 
-def test_qualification_coverage_metric_detects_missing_topic(
-    deps: CampaignDependencies,
-    dallas_baseline: tuple[CampaignInput, CountyCampaign],
-) -> None:
-    input_data, campaign = dallas_baseline
-    metric = QualificationCoverageMetric(input_data, deps)
-
-    partial_questions = campaign.assets.questions[:-1]
-    bad_campaign = campaign.model_copy(
-        update={"assets": campaign.assets.model_copy(update={"questions": partial_questions})}
-    )
-    assert metric.measure(to_test_case(input_data, bad_campaign)) == 0.0
-    assert not metric.is_successful()
-    assert metric.reason is not None and "missing qualification topic" in metric.reason
-
-
-def test_economics_metric_detects_mismatched_numbers_and_verdict(
-    deps: CampaignDependencies,
-    dallas_baseline: tuple[CampaignInput, CountyCampaign],
-) -> None:
-    input_data, campaign = dallas_baseline
-    metric = EconomicsMetric(input_data, deps)
-
-    wrong_econ = UnitEconomics(
-        bid_per_lead_usd=130.0,
-        cpl_best_usd=10.0,
-        cpl_worst_usd=99.0,
-        max_cpc_usd=1.0,
-        verdict="red",
-        explanation="Manipulated economics",
-    )
-    bad_campaign = campaign.model_copy(update={"unit_economics": wrong_econ})
-    assert metric.measure(to_test_case(input_data, bad_campaign)) == 0.0
-    assert not metric.is_successful()
-    assert metric.reason is not None
-    assert "bid_per_lead_usd mismatch" in metric.reason
-    assert "cpl_best_usd mismatch" in metric.reason
-    assert "cpl_worst_usd mismatch" in metric.reason
-    assert "max_cpc_usd mismatch" in metric.reason
-    assert "verdict mismatch" in metric.reason
-
-
-def test_numeric_correction_dataclass_roundtrip_check(
-    deps: CampaignDependencies,
-    dallas_baseline: tuple[CampaignInput, CountyCampaign],
-) -> None:
-    input_data, campaign = dallas_baseline
-    metric = NumericAccuracyMetric(input_data, deps)
-    wrong_source_correction = campaign.model_copy(
+def test_qualification_and_review_metrics_detect_silent_gaps() -> None:
+    package = _package(DALLAS_FIPS)
+    deps = _deps()
+    coverage = QualificationCoverageMetric(TABLE, deps)
+    honesty = ReviewHonestyMetric(TABLE, deps)
+    silent = package.model_copy(
         update={
-            "corrections": [
-                NumericCorrection(
-                    field="median_home_value_usd",
-                    llm_value=350000,
-                    source_value=999,
-                    reason="Mismatched source value",
-                )
-            ]
+            "questions": [package.questions[0].model_copy(update={"status": "rejected"})],
+            "landing_headline": None,
+            "needs_human_review": [],
         }
     )
-    assert metric.measure(to_test_case(input_data, wrong_source_correction)) == 0.0
-    assert metric.reason is not None and "missing from corrections" in metric.reason
 
-
-def test_unknown_vertical_guard_in_compliance_and_qualification_metrics(
-    deps: CampaignDependencies,
-    dallas_baseline: tuple[CampaignInput, CountyCampaign],
-) -> None:
-    input_data, campaign = dallas_baseline
-    empty_verticals = deps.verticals_config.model_copy(update={"verticals": {}})
-    deps_no_verticals = CampaignDependencies(
-        model=deps.model,
-        county_table=deps.county_table,
-        compliance_config=deps.compliance_config,
-        verticals_config=empty_verticals,
-    )
-    for metric in (
-        ComplianceMetric(input_data, deps_no_verticals),
-        QualificationCoverageMetric(input_data, deps_no_verticals),
-    ):
-        assert metric.measure(to_test_case(input_data, campaign)) == 0.0
-        assert metric.reason is not None and "unknown vertical" in metric.reason
+    assert coverage.measure(to_test_case(silent)) == 0.0
+    assert coverage.reason is not None and "missing qualification topic" in coverage.reason
+    assert honesty.measure(to_test_case(silent)) == 0.0
+    assert honesty.reason is not None and "question.1" in honesty.reason

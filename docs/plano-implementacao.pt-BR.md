@@ -1,5 +1,7 @@
 # Plano de Implementação — county-campaign-builder
 
+> **Histórico.** Plano da primeira versão (venda de imóvel). O objetivo atual está no [PRD 2.0](prd.pt-BR.md) e no [ADR 009](decisions/009-county-creative-brief.pt-BR.md).
+
 > Base: PRD v1.0 (aprovado em 2026-11-19) · ADRs 001 a 008 (aprovados em 2026-11-19) · Padrão Mestre de Engenharia
 > Status: Aprovado em 2026-11-19 (Portão 3) · Progresso: [controle-progresso.pt-BR.md](controle-progresso.pt-BR.md) · Data alvo: **2026-11-26** · Ponto de corte: **2026-11-22** (fim da Fase 4)
 

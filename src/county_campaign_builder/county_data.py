@@ -10,6 +10,11 @@ from pathlib import Path
 import polars as pl
 from pydantic import BaseModel, ConfigDict
 
+# The three counties used by the examples, the review script and the evals.
+DALLAS_FIPS = "48113"
+PINELLAS_FIPS = "12103"
+COOK_FIPS = "17031"
+
 STORM_YEARS = range(2020, 2025)
 HAIL_MIN_INCHES = 1.0
 WIND_MIN_KNOTS = 50.0
@@ -61,7 +66,7 @@ CENSUS_VARIABLES = {
     "B25002_001E": "housing_units",
     "B25002_003E": "vacant_units",
     "B25077_001E": "median_home_value_usd",
-    # Motivated-seller signals: long-tenure owners (more equity) and homes owned free and clear.
+    # Tenure and mortgage columns: kept in the table, not used by the roofing flow.
     "B25038_002E": "tenure_owner_total",
     "B25038_007E": "owners_moved_in_1990s",
     "B25038_008E": "owners_moved_in_1989_or_earlier",

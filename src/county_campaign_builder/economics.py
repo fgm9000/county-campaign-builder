@@ -10,7 +10,6 @@ from county_campaign_builder.models import (
     CountyCpc,
     NumericRange,
     TrafficLight,
-    UnitEconomics,
 )
 
 # Enough precision for a rate; avoids 0.06 * 1.2 reading as 0.07200000000000001.
@@ -49,62 +48,6 @@ def evaluate_traffic_light(
     return "red"
 
 
-def build_economics_explanation(
-    verdict: TrafficLight,
-    bid_per_lead: float,
-    cpl_best: float,
-    cpl_worst: float,
-    max_cpc: float,
-    cpc_max: float,
-    cvr_min: float,
-) -> str:
-    """Build a concise, business-friendly summary of the unit-economics verdict."""
-    if verdict == "red":
-        return (
-            f"At ${cpc_max:.2f} CPC and {cvr_min * 100:.1f}% CVR, lead costs ${cpl_worst:.2f}; "
-            f"bid is ${bid_per_lead:.2f}: does not close. Best-case CPL is ${cpl_best:.2f}."
-        )
-    if verdict == "yellow":
-        return (
-            f"Profitable in favorable conditions: best-case CPL is ${cpl_best:.2f} "
-            f"(under ${bid_per_lead:.2f} bid), but worst-case CPL is ${cpl_worst:.2f}. "
-            f"Max viable CPC at {cvr_min * 100:.1f}% CVR is ${max_cpc:.2f}."
-        )
-    return (
-        f"Profitable across full range: worst-case CPL is ${cpl_worst:.2f}, "
-        f"within ${bid_per_lead:.2f} bid. Best-case CPL is ${cpl_best:.2f}."
-    )
-
-
-def calculate_unit_economics(
-    bid_per_lead_usd: float,
-    cpc_usd: NumericRange,
-    landing_cvr: NumericRange,
-) -> UnitEconomics:
-    """Compute best/worst-case CPL, max viable CPC, traffic-light verdict, and explanation."""
-    cpl_best_usd = calculate_cpl(cpc_usd.min, landing_cvr.max)
-    cpl_worst_usd = calculate_cpl(cpc_usd.max, landing_cvr.min)
-    max_cpc_usd = calculate_max_cpc(bid_per_lead_usd, landing_cvr.min)
-    verdict = evaluate_traffic_light(bid_per_lead_usd, cpl_best_usd, cpl_worst_usd)
-    explanation = build_economics_explanation(
-        verdict=verdict,
-        bid_per_lead=bid_per_lead_usd,
-        cpl_best=cpl_best_usd,
-        cpl_worst=cpl_worst_usd,
-        max_cpc=max_cpc_usd,
-        cpc_max=cpc_usd.max,
-        cvr_min=landing_cvr.min,
-    )
-    return UnitEconomics(
-        bid_per_lead_usd=bid_per_lead_usd,
-        cpl_best_usd=cpl_best_usd,
-        cpl_worst_usd=cpl_worst_usd,
-        max_cpc_usd=max_cpc_usd,
-        verdict=verdict,
-        explanation=explanation,
-    )
-
-
 def conversion_scenarios(rate: float, margin: float) -> tuple[float, float, float]:
     """The advertiser's conversion rate below, at and above the stated margin."""
     low = round(rate * (1 - margin), RATE_DECIMALS)
@@ -113,16 +56,16 @@ def conversion_scenarios(rate: float, margin: float) -> tuple[float, float, floa
 
 
 def _scenario(request: AccountRequest, cpc: NumericRange, rate: float) -> ConversionScenario:
+    """Auction math for one conversion rate, after the acceptance rate."""
     effective = rate * (request.acceptance_rate or MAX_RATE)
-    econ = calculate_unit_economics(
-        request.lead_value_usd, cpc, NumericRange(min=effective, max=effective)
-    )
+    cpl_best = calculate_cpl(cpc.min, effective)
+    cpl_worst = calculate_cpl(cpc.max, effective)
     return ConversionScenario(
         conversion_rate=rate,
-        verdict=econ.verdict,
-        cpl_best_usd=econ.cpl_best_usd,
-        cpl_worst_usd=econ.cpl_worst_usd,
-        max_cpc_usd=econ.max_cpc_usd,
+        verdict=evaluate_traffic_light(request.lead_value_usd, cpl_best, cpl_worst),
+        cpl_best_usd=cpl_best,
+        cpl_worst_usd=cpl_worst,
+        max_cpc_usd=calculate_max_cpc(request.lead_value_usd, effective),
     )
 
 
@@ -131,24 +74,21 @@ def evaluate_county_account(
 ) -> CountyAccount:
     """Run the three scenarios for one county; red means not even the best case closes."""
     rates = conversion_scenarios(request.conversion_rate, request.conversion_margin)
-    scenarios = [_scenario(request, cost.cpc_usd, rate) for rate in rates]
-    acceptance = request.acceptance_rate or MAX_RATE
-    overall = calculate_unit_economics(
-        request.lead_value_usd,
-        cost.cpc_usd,
-        NumericRange(min=rates[0] * acceptance, max=rates[-1] * acceptance),
-    )
-    revenue_per_lead = request.lead_value_usd * acceptance
+    low, high = (_scenario(request, cost.cpc_usd, rate) for rate in (rates[0], rates[-1]))
+    middle = _scenario(request, cost.cpc_usd, rates[1])
+    # Overall: the cheapest click at the highest rate against the dearest at the lowest.
+    verdict = evaluate_traffic_light(request.lead_value_usd, high.cpl_best_usd, low.cpl_worst_usd)
+    revenue_per_lead = request.lead_value_usd * (request.acceptance_rate or MAX_RATE)
     return CountyAccount(
         county_fips=county.fips,
         county_name=county.county_name,
         owner_occupied=county.owner_occupied,
         cpc_usd=cost.cpc_usd,
-        scenarios=scenarios,
-        verdict=overall.verdict,
+        scenarios=[low, middle, high],
+        verdict=verdict,
         break_even_cvr=NumericRange(
             min=cost.cpc_usd.min / revenue_per_lead, max=cost.cpc_usd.max / revenue_per_lead
         ),
-        best_max_cpc_usd=scenarios[-1].max_cpc_usd,
-        blocked=overall.verdict == "red",
+        best_max_cpc_usd=high.max_cpc_usd,
+        blocked=verdict == "red",
     )

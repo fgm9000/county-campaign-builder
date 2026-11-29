@@ -1,154 +1,159 @@
-"""Drift tests ensuring web/examples.json stays synced with the offline pipeline."""
+"""web/examples.json stays in step with the code: numbers, signals and, offline, the copy."""
 
 from __future__ import annotations
 
 import importlib.util
 import json
-import re
-from collections.abc import Callable
-from dataclasses import replace
+from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 from types import ModuleType
-from typing import Any, cast
+from typing import Any
 
+import httpx
 import pytest
 
-from county_campaign_builder.county_data import CountyRecord
-from county_campaign_builder.domain import NUMERIC_ABS_TOLERANCE
-from county_campaign_builder.economics import calculate_unit_economics
-from county_campaign_builder.graph import create_default_dependencies
-from county_campaign_builder.llm import COOK_FIPS, DALLAS_FIPS, PINELLAS_FIPS, FakeModelClient
-from county_campaign_builder.models import CampaignInput, CountyCampaign
-from county_campaign_builder.settings import Settings
+from county_campaign_builder.copy_client import FakeCopyClient
+from county_campaign_builder.county_data import (
+    COOK_FIPS,
+    DALLAS_FIPS,
+    PINELLAS_FIPS,
+    load_county_table,
+)
+from county_campaign_builder.economics import evaluate_county_account
+from county_campaign_builder.models import (
+    AccountComparison,
+    AccountRequest,
+    CopySource,
+    CountyPackage,
+    CountySignals,
+)
+from county_campaign_builder.recent import StormReportClient
+from county_campaign_builder.signals import standouts
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES_PATH = REPO_ROOT / "web" / "examples.json"
-BUILD_EXAMPLES_PATH = REPO_ROOT / "scripts" / "build_examples.py"
-APP_JS_PATH = REPO_ROOT / "web" / "app.js"
+TABLE = load_county_table(REPO_ROOT / "data" / "counties.parquet")
+COUNTIES = [DALLAS_FIPS, PINELLAS_FIPS, COOK_FIPS]
 
 
-def _load_examples_json() -> dict[str, Any]:
-    raw_text = EXAMPLES_PATH.read_text(encoding="utf-8")
-    parsed: object = json.loads(raw_text)
-    assert isinstance(parsed, dict)
-    return parsed
-
-
-def _load_build_examples_module() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("build_examples_script", BUILD_EXAMPLES_PATH)
+def _builder() -> ModuleType:
+    spec = importlib.util.spec_from_file_location(
+        "build_examples_script", REPO_ROOT / "scripts" / "build_examples.py"
+    )
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-def _load_build_examples_payload() -> Callable[[str | None], dict[str, Any]]:
-    fn: object = _load_build_examples_module().build_examples_payload
-    assert callable(fn)
-    return cast("Callable[[str | None], dict[str, Any]]", fn)
+def _saved() -> dict[str, Any]:
+    data: dict[str, Any] = json.loads(EXAMPLES_PATH.read_text(encoding="utf-8"))
+    return data
 
 
-def test_examples_json_exists_and_is_valid_json() -> None:
-    assert EXAMPLES_PATH.is_file(), f"Missing generated examples fixture: {EXAMPLES_PATH}"
-    data = _load_examples_json()
+class _StandInForRealClient(FakeCopyClient):
+    """Offline copy that calls itself live, as the real client does."""
 
-    assert data.get("version") == "1.0"
-    generated_at = data.get("generated_at")
-    assert isinstance(generated_at, str)
-    date.fromisoformat(generated_at)
+    source: CopySource = "live"
 
-    assert data.get("source") in {"simulated", "live"}
 
-    assert set(data.keys()) == {
+def _reports(status: int) -> StormReportClient:
+    header = "VALID,MAG,TYPETEXT,UGC\n"
+    transport = httpx.MockTransport(lambda _request: httpx.Response(status, text=header))
+    return StormReportClient(httpx.Client(transport=transport))
+
+
+def test_saved_file_has_the_expected_shape() -> None:
+    data = _saved()
+
+    assert set(data) == {
         "version",
         "source",
         "generated_at",
-        "canonical_inputs",
-        "campaigns",
+        "request",
+        "comparison",
+        "signals",
+        "packages",
     }
+    assert data["version"] == "2.0"
+    assert data["source"] in {"simulated", "live"}
+    date.fromisoformat(data["generated_at"])
 
 
-def test_examples_contains_canonical_counties_and_verdicts() -> None:
-    data = _load_examples_json()
-    canonical_inputs = data["canonical_inputs"]
-    assert isinstance(canonical_inputs, dict)
-    assert list(canonical_inputs.keys()) == [DALLAS_FIPS, PINELLAS_FIPS, COOK_FIPS]
+def test_saved_numbers_and_standouts_come_from_the_code() -> None:
+    data = _saved()
+    request = AccountRequest.model_validate(data["request"])
+    comparison = AccountComparison.model_validate(data["comparison"])
+    signals = [CountySignals.model_validate(item) for item in data["signals"]]
 
-    campaigns_raw = data["campaigns"]
-    assert isinstance(campaigns_raw, list)
-    campaigns = [CountyCampaign.model_validate(item) for item in campaigns_raw]
-    assert [c.county_fips for c in campaigns] == [DALLAS_FIPS, PINELLAS_FIPS, COOK_FIPS]
-
-    verdicts = {c.county_fips: c.unit_economics.verdict for c in campaigns}
-    assert verdicts == {
-        DALLAS_FIPS: "green",
-        PINELLAS_FIPS: "yellow",
-        COOK_FIPS: "red",
-    }
-
-
-def test_offline_dallas_has_numeric_correction_trap() -> None:
-    payload = _load_build_examples_payload()(None)
-    dallas = CountyCampaign.model_validate(payload["campaigns"][0])
-
-    assert payload["source"] == "simulated"
-    assert dallas.status == "success"
-    median_corrections = [
-        corr for corr in dallas.corrections if corr.field == "median_home_value_usd"
+    assert [c.county_fips for c in request.counties] == COUNTIES
+    assert comparison.counties == [
+        evaluate_county_account(request, cost, TABLE[cost.county_fips]) for cost in request.counties
     ]
-    assert len(median_corrections) == 1
-    assert median_corrections[0].llm_value == 350000
-    assert median_corrections[0].source_value == 303000
-
-    median_facts = [fact for fact in dallas.facts if fact.field == "median_home_value_usd"]
-    assert len(median_facts) == 1
-    assert median_facts[0].status == "corrected"
-    assert median_facts[0].value == 303000
+    assert [c.verdict for c in comparison.counties] == ["green", "yellow", "red"]
+    for item in signals:
+        assert item.standouts == standouts(TABLE[item.county_fips], TABLE)
 
 
-def test_examples_economics_and_facts_match_code_and_county_table() -> None:
-    data = _load_examples_json()
-    table = create_default_dependencies(Settings(fake_model=True)).county_table
-    for raw in data["campaigns"]:
-        campaign = CountyCampaign.model_validate(raw)
-        inputs = CampaignInput.model_validate(data["canonical_inputs"][campaign.county_fips])
-        assert campaign.unit_economics == calculate_unit_economics(
-            inputs.bid_per_lead_usd, inputs.cpc_usd, inputs.landing_cvr
-        )
-        county = table[campaign.county_fips]
-        for fact in campaign.facts:
-            if fact.status != "unverified":
-                official = getattr(county, fact.field)
-                assert fact.value == pytest.approx(official, abs=NUMERIC_ABS_TOLERANCE)
+def test_saved_copy_exists_only_for_counties_that_close() -> None:
+    data = _saved()
+    packages = [CountyPackage.model_validate(item) for item in data["packages"]]
+    signals = {item["county_fips"]: item for item in data["signals"]}
+
+    assert [package.county_fips for package in packages] == [DALLAS_FIPS, PINELLAS_FIPS]
+    for package in packages:
+        assert package.source == data["source"]
+        assert package.signals == CountySignals.model_validate(signals[package.county_fips])
 
 
-def test_examples_json_matches_regenerated_payload_with_zero_drift() -> None:
-    """Offline output must be reproducible; saved real-model output cannot be replayed."""
-    disk_raw = EXAMPLES_PATH.read_text(encoding="utf-8")
-    disk_data: object = json.loads(disk_raw)
-    assert isinstance(disk_data, dict)
-    assert disk_raw == json.dumps(disk_data, indent=2) + "\n"
+def test_offline_output_is_reproducible() -> None:
+    """Saved real-model output cannot be replayed, so only the example numbers are compared."""
+    data = _saved()
+    regenerated = _builder().build_examples_payload(data["generated_at"])
 
-    disk_generated_at = disk_data.get("generated_at")
-    assert isinstance(disk_generated_at, str)
-
-    regenerated = _load_build_examples_payload()(disk_generated_at)
-    if disk_data["source"] == "simulated":
-        assert disk_data == regenerated
+    if data["source"] == "simulated":
+        for item, fresh in zip(data["signals"], regenerated["signals"], strict=True):
+            for key in ("window_start", "window_end"):
+                fresh["recent"][key] = item["recent"][key]
+        for index, package in enumerate(regenerated["packages"]):
+            package["signals"] = data["packages"][index]["signals"]
+        assert data == regenerated
     else:
-        assert disk_data["canonical_inputs"] == regenerated["canonical_inputs"]
+        assert data["request"] == regenerated["request"]
 
 
-def test_live_flag_records_the_real_source(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    module = _load_build_examples_module()
+def _main(arguments: Sequence[str], reports: StormReportClient | None = None) -> int:
+    return int(_builder().main(arguments, reports))
+
+
+def test_offline_run_writes_simulated_examples(tmp_path: Path) -> None:
+    output = tmp_path / "examples.json"
+
+    assert _main(["--output", str(output)]) == 0
+
+    written = json.loads(output.read_text(encoding="utf-8"))
+    assert written["source"] == "simulated"
+    assert not any(item["recent"]["available"] for item in written["signals"])
+
+
+@pytest.mark.parametrize("status", [200, 503])
+def test_live_examples_need_the_recent_reports(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, status: int
+) -> None:
+    module = _builder()
     output = tmp_path / "examples.json"
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-used")
-    monkeypatch.setattr(module, "AnthropicModelClient", _StandInForRealClient)
+    monkeypatch.setattr(module, "AnthropicCopyClient", _StandInForRealClient)
+    arguments = ["--live", "--output", str(output)]
 
-    assert module.main(["--live", "--output", str(output)]) == 0
-
-    assert json.loads(output.read_text(encoding="utf-8"))["source"] == "live"
+    if status == 200:
+        assert module.main(arguments, _reports(status)) == 0
+        assert json.loads(output.read_text(encoding="utf-8"))["source"] == "live"
+    else:
+        with pytest.raises(RuntimeError, match="recent storm reports unavailable"):
+            module.main(arguments, _reports(status))
+        assert not output.exists()
 
 
 def test_live_flag_without_api_key_writes_nothing(
@@ -157,32 +162,13 @@ def test_live_flag_without_api_key_writes_nothing(
     output = tmp_path / "examples.json"
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
 
-    assert _load_build_examples_module().main(["--live", "--output", str(output)]) == 1
-
+    assert _main(["--live", "--output", str(output)]) == 1
     assert not output.exists()
 
 
-def test_failed_county_never_reaches_the_examples_file() -> None:
-    module = _load_build_examples_module()
-    failing = replace(module.offline_dependencies(), county_table={})
+def test_failed_copy_never_reaches_the_examples_file() -> None:
+    module = _builder()
+    failing = module.offline_dependencies(FakeCopyClient(simulate_error=True))
 
     with pytest.raises(RuntimeError, match="examples not written"):
         module.build_examples_payload(deps=failing)
-
-
-def test_metric_insights_use_county_table_field_names() -> None:
-    source = APP_JS_PATH.read_text(encoding="utf-8")
-    block = source.split("const METRIC_INSIGHTS = {", 1)[1].split("\n};", 1)[0]
-    keys = set(re.findall(r"^  (\w+): \{", block, flags=re.MULTILINE))
-
-    assert keys and keys <= set(CountyRecord.model_fields)
-
-
-class _StandInForRealClient:
-    """Behaves like the offline model without being an instance of it."""
-
-    def __init__(self) -> None:
-        self._inner = FakeModelClient()
-
-    def __getattr__(self, name: str) -> object:
-        return getattr(self._inner, name)

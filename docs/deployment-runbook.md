@@ -25,10 +25,10 @@
 - **Secrets and data excluded from production:**
   - `anthropic-api-key` → injected as the `ANTHROPIC_API_KEY` environment variable.
   - `county-campaign-live-access-code` → injected as the `LIVE_ACCESS_CODE` environment variable.
-  - **The U.S. Census API key (`CENSUS_API_KEY`) does NOT go to production:** per ADR 006, Census ACS and NOAA Storm Events data are precomputed in `data/counties.parquet` inside the Docker image (read-only). The runtime never queries the Census API or fetches arbitrary external URLs (it only calls the Anthropic API).
+  - **The U.S. Census API key (`CENSUS_API_KEY`) does NOT go to production:** per ADR 006, Census ACS and NOAA Storm Events data are precomputed in `data/counties.parquet` inside the Docker image (read-only). The runtime never queries the Census API or fetches user-typed URLs; its only outbound calls are the Anthropic API and one fixed storm report service URL (no key).
 - **Cloud Run service configuration (`county-campaign-builder`):**
-  - Resources: `--memory=512Mi`, `--cpu=1`, `--timeout=120` (required for SSE streaming on `/v1/campaigns/stream`), `--min-instances=0`, `--max-instances=1`, `--concurrency=10`.
-  - Exposure and protection: `--no-invoker-iam-check` (public URL for the static playground on GitHub Pages), with `FAKE_MODEL=0`, access-code protection via the `X-Access-Code` header (constant-time comparison via `hmac.compare_digest` + lockout after 5 errors/min per IP), strict FIPS code validation against `data/counties.parquet`, per-IP rate limit (`5 req/min`), and global daily quota (`50 req/day`), plus `hide_input_in_errors=True` and PII-free JSON logs.
+  - Resources: `--memory=512Mi`, `--cpu=1`, `--timeout=120` (room for the model calls of `/v1/counties/ads`), `--min-instances=0`, `--max-instances=1`, `--concurrency=10`.
+  - Exposure and protection: `--no-invoker-iam-check` (public URL for the static playground on GitHub Pages), with `FAKE_MODEL=0`, access-code protection via the `X-Access-Code` header (constant-time comparison via `hmac.compare_digest` + lockout after 5 errors/min per IP), strict FIPS code validation against `data/counties.parquet`, refusal of a county that does not close, per-IP rate limit (`5 req/min`) and global daily quota (`50 req/day`) on the copy route, a separate `30 req/min` per IP on comparison and signals (no access code, no model), plus `hide_input_in_errors=True` and PII-free JSON logs.
 
 ---
 
@@ -394,11 +394,13 @@ unset LIVE_CODE
 
 The script validates, in order:
 - `GET /health` → HTTP `200` with `{"status": "ok"}`.
-- `POST /v1/campaigns` **without** `X-Access-Code` header → HTTP `401` (confirms live-mode protection is active).
-- `POST /v1/campaigns` **with** `X-Access-Code` (default county `48113` — Dallas County, TX) → HTTP `200` and valid `CountyCampaign` payload (`status="success"`, valid `unit_economics.verdict`, and `assets`).
-- `POST /v1/campaigns/stream` **with** `X-Access-Code` → HTTP `200`, `Content-Type: text/event-stream`, starting with a `progress` event and ending with a `done` event containing a valid `CountyCampaign`.
+- `POST /v1/counties/compare` → HTTP `200`, with only the second county (Cook, expensive clicks) blocked.
+- `GET /v1/counties/48113/signals` → HTTP `200` with `standouts` and `recent` (an unavailable report service is reported, not failed).
+- `POST /v1/counties/ads` **without** `X-Access-Code` → HTTP `401` (confirms live-mode protection is active).
+- `POST /v1/counties/ads` for a county that does not close → HTTP `422` (`county_does_not_close`), with no model call.
+- `POST /v1/counties/ads` **with** `X-Access-Code` (county `48113`) → HTTP `200`, a county package with `source="live"`. This one request calls the model and is billed.
 
-*(To test a local instance running with `FAKE_MODEL=1`, pass `--fake-mode` to skip the `401` check.)*
+*(To test a local instance running with `FAKE_MODEL=1`, pass `--fake-mode`: it skips the `401` check and expects simulated copy.)*
 
 ### 5.3 Connecting the Static Frontend (`web/config.json`) and Publishing GitHub Pages
 
@@ -450,7 +452,7 @@ gcloud run services logs read "$SERVICE_NAME" \
    - Configure a **$30/month** monthly **spend limit** directly in the Anthropic Console (`console.anthropic.com`, under *Billing / Spend Limits*).
    - GCP does **not** control or track Anthropic API usage. Configure and confirm the saved $30 limit before distributing any access code.
 2. **Abuse-protection layers in the API itself:**
-   - Required access code on `/v1/campaigns` and `/v1/campaigns/stream` (`X-Access-Code`).
+   - Required access code on `/v1/counties/ads` (`X-Access-Code`).
    - Brute-force lockout: maximum of `5` invalid code attempts per minute per IP (`MAX_FAILED_CODES_PER_MINUTE=5`).
    - Per-IP rate limit (`RATE_LIMIT_PER_MINUTE=5`) and global daily quota in UTC (`DAILY_QUOTA=50` requests/day per instance; since `--max-instances=1`, there is at most one active instance).
 3. **GCP infrastructure cost:**
@@ -500,11 +502,11 @@ Next:
 
 ### 6.4 How to Turn Off Live Mode If Needed
 
-The precomputed scenarios on GitHub Pages (`web/examples.json`) are 100% static and do not depend on Cloud Run. If you need to disable live mode for security or cost control, choose one of the options below (from least to most drastic):
+The saved examples on GitHub Pages (`web/examples.json`) are static; comparing counties, reading signals and writing copy need Cloud Run. If you need to disable live mode for security or cost control, choose one of the options below (from least to most drastic):
 
 1. **Rotate `county-campaign-live-access-code` to an unshared secret value (recommended):**
    - Follow the procedure in Section 6.3 with a new random value and do not distribute it.
-   - All calls to `/v1/campaigns` and `/v1/campaigns/stream` immediately receive HTTP `401` (without spending Anthropic tokens), while `/health` continues returning `200`.
+   - All calls to `/v1/counties/ads` immediately receive HTTP `401` (without spending Anthropic tokens), while comparison, signals and `/health` keep working.
    - > **Do not remove `ANTHROPIC_API_KEY` or `LIVE_ACCESS_CODE` while `FAKE_MODEL=0`:** `Settings` validates both on startup; without either one, the container fails to start and `/health` stops responding.
 
 2. **Re-enable IAM enforcement on Cloud Run (block at Google's edge):**

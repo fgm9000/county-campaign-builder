@@ -1,7 +1,7 @@
 [project]
 name = "county-campaign-builder"
 version = "0.1.0"
-description = "County-level lead-gen campaign builder: verified local facts, auction math in code, compliance checks and a human review list"
+description = "Where to buy roofing leads by county: your own numbers, storm signals from public data and ad angles to test, with wording checks in code"
 readme = "README.md"
 requires-python = ">=3.12"
 license = { file = "LICENSE" }
