@@ -175,7 +175,7 @@
         "source": "Iowa Environmental Mesonet, NWS Local Storm Reports (preliminary)",
         "window_start": "2025-11-29",
         "window_end": "2026-11-29",
-        "queried_at": "2026-11-29T14:23:46.104048Z",
+        "queried_at": "2026-11-29T14:39:04.125753Z",
         "events": [
           {
             "event": "hail",
@@ -228,7 +228,7 @@
         "source": "Iowa Environmental Mesonet, NWS Local Storm Reports (preliminary)",
         "window_start": "2025-11-29",
         "window_end": "2026-11-29",
-        "queried_at": "2026-11-29T14:23:51.992711Z",
+        "queried_at": "2026-11-29T14:39:07.906076Z",
         "events": [],
         "discarded_reports": 0
       }
@@ -271,7 +271,7 @@
         "source": "Iowa Environmental Mesonet, NWS Local Storm Reports (preliminary)",
         "window_start": "2025-11-29",
         "window_end": "2026-11-29",
-        "queried_at": "2026-11-29T14:23:53.266382Z",
+        "queried_at": "2026-11-29T14:39:09.248917Z",
         "events": [
           {
             "event": "hail",
@@ -327,7 +327,7 @@
           "source": "Iowa Environmental Mesonet, NWS Local Storm Reports (preliminary)",
           "window_start": "2025-11-29",
           "window_end": "2026-11-29",
-          "queried_at": "2026-11-29T14:23:46.104048Z",
+          "queried_at": "2026-11-29T14:39:04.125753Z",
           "events": [
             {
               "event": "hail",
@@ -398,20 +398,20 @@
                 "text": "Dallas Hail? Check Your Roof"
               },
               {
-                "status": "regenerated",
+                "status": "approved",
                 "rejection_reason": null,
-                "text": "Hail Can Damage Your Roof"
+                "text": "Hail Storm Roof Replacement"
               },
               {
-                "status": "rejected",
-                "rejection_reason": "Repeats another headline of this county.",
+                "status": "regenerated",
+                "rejection_reason": null,
                 "text": "Hail Can Damage Your Roof"
               }
             ],
             "description": {
-              "status": "approved",
+              "status": "regenerated",
               "rejection_reason": null,
-              "text": "Find out if hail left damage. Dallas County roof replacement experts ready."
+              "text": "Concerned about hail damage to your Dallas roof? Get a replacement quote today."
             }
           }
         }
@@ -437,20 +437,20 @@
         "description": {
           "status": "approved",
           "rejection_reason": null,
-          "text": "Connect with trusted Dallas roofing contractors. Get your replacement quote today."
+          "text": "Connect with trusted Dallas County roofers. Request your replacement estimate today."
         }
       },
       "landing_headline": {
         "status": "approved",
         "rejection_reason": null,
-        "text": "Dallas County Homeowners: Get Your Roof Evaluated Today"
+        "text": "Dallas County Roof Replacement Assessment"
       },
       "questions": [
         {
           "status": "approved",
           "rejection_reason": null,
           "question_index": 1,
-          "question": "Are you the homeowner or decision-maker for this property?",
+          "question": "Are you the homeowner or authorized to approve roof decisions for this property?",
           "topic": "homeowner",
           "why": "Only the owner can approve a replacement."
         },
@@ -458,7 +458,7 @@
           "status": "approved",
           "rejection_reason": null,
           "question_index": 2,
-          "question": "Approximately how old is your current roof?",
+          "question": "Approximately how old is your roof?",
           "topic": "roof_age",
           "why": "Roofs over 15 to 20 years old are replacement candidates."
         },
@@ -466,7 +466,7 @@
           "status": "approved",
           "rejection_reason": null,
           "question_index": 3,
-          "question": "What prompted your interest in a roof evaluation—a specific leak, storm damage over a large area, or general maintenance concerns?",
+          "question": "Have you noticed any leaks, missing shingles, or other damage to your roof?",
           "topic": "damage_type",
           "why": "Storm damage over large areas points to replacement; a single leak points to repair."
         },
@@ -474,7 +474,7 @@
           "status": "approved",
           "rejection_reason": null,
           "question_index": 4,
-          "question": "Are you looking to repair your roof or explore a full replacement?",
+          "question": "Are you looking to repair specific damaged areas or considering a full roof replacement?",
           "topic": "replacement_vs_repair",
           "why": "Separates replacement leads (high value) from repair leads."
         },
@@ -482,7 +482,7 @@
           "status": "approved",
           "rejection_reason": null,
           "question_index": 5,
-          "question": "Do you currently have an open or approved insurance claim related to your roof?",
+          "question": "Do you have an open or approved insurance claim related to your roof?",
           "topic": "insurance_claim",
           "why": "An open or approved claim changes timing and budget."
         }
@@ -510,16 +510,6 @@
         "pt": "Rodar o ângulo contra o controle no mesmo grupo de anúncios, com os mesmos lances e a mesma landing page. Comparar primeiro a taxa de cliques e depois a conversão da página. Não apontar vencedor antes de cada lado ter cliques suficientes."
       },
       "needs_human_review": [
-        {
-          "item": "hail.headline_3",
-          "reason": "Repeats another headline of this county.",
-          "rule_id": "asset-rejected"
-        },
-        {
-          "item": "hail.description",
-          "reason": "Claims about quality, standing or terms that only the buyer of the lead can confirm.",
-          "rule_id": "review-unverifiable-claim"
-        },
         {
           "item": "control.headline_3",
           "reason": "Claims about quality, standing or terms that only the buyer of the lead can confirm.",
@@ -565,7 +555,7 @@
           "source": "Iowa Environmental Mesonet, NWS Local Storm Reports (preliminary)",
           "window_start": "2025-11-29",
           "window_end": "2026-11-29",
-          "queried_at": "2026-11-29T14:23:51.992711Z",
+          "queried_at": "2026-11-29T14:39:07.906076Z",
           "events": [],
           "discarded_reports": 0
         }
@@ -612,25 +602,25 @@
           "ads": {
             "headlines": [
               {
-                "status": "regenerated",
+                "status": "approved",
                 "rejection_reason": null,
-                "text": "Storm Season Roof Check?"
+                "text": "Tropical Storm Roof Repair"
               },
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Tropical Storm Roof Concerns?"
+                "text": "Pinellas Hurricane Roofing"
               },
               {
-                "status": "rejected",
-                "rejection_reason": "roof-angle-missing-weather: Name the tropical angle weather or storms.",
-                "text": "Quality Roofing for Pinellas"
+                "status": "approved",
+                "rejection_reason": null,
+                "text": "Ready for Hurricane Season?"
               }
             ],
             "description": {
               "status": "approved",
               "rejection_reason": null,
-              "text": "Is your roof prepared for tropical storms? Talk to Pinellas County roof experts."
+              "text": "Replace your roof before the next tropical storm. Trusted roofers in Pinellas."
             }
           }
         },
@@ -677,23 +667,23 @@
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Tornado-Season Roof Check?"
+                "text": "Tornado-Ready Roof? Ask Us"
               },
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Pinellas Tornado Preparedness"
+                "text": "Pinellas Tornado Season Prep"
               },
               {
                 "status": "approved",
                 "rejection_reason": null,
-                "text": "Ready for Tornado Weather?"
+                "text": "Replace Before Tornado Risk"
               }
             ],
             "description": {
               "status": "approved",
               "rejection_reason": null,
-              "text": "Could your roof benefit from a replacement? Request a no-obligation evaluation."
+              "text": "Tornado exposure in Pinellas? We'll assess your roof and show you options."
             }
           }
         }
@@ -713,19 +703,19 @@
           {
             "status": "approved",
             "rejection_reason": null,
-            "text": "Quality Roofing Experts"
+            "text": "Expert Roofers Near You"
           }
         ],
         "description": {
           "status": "approved",
           "rejection_reason": null,
-          "text": "Get a free quote on roof replacement. Trusted local contractors serving Pinellas."
+          "text": "Get quality roof replacement in Pinellas County. Request your free quote today."
         }
       },
       "landing_headline": {
         "status": "approved",
         "rejection_reason": null,
-        "text": "Pinellas County Roof Replacement: See if Your Home Qualifies"
+        "text": "Pinellas County Roof Replacement: Get Your Free Inspection Today"
       },
       "questions": [
         {
@@ -740,7 +730,7 @@
           "status": "approved",
           "rejection_reason": null,
           "question_index": 2,
-          "question": "How old is your roof, or do you know when it was last replaced?",
+          "question": "Approximately how many years old is your roof?",
           "topic": "roof_age",
           "why": "Roofs over 15 to 20 years old are replacement candidates."
         },
@@ -748,7 +738,7 @@
           "status": "approved",
           "rejection_reason": null,
           "question_index": 3,
-          "question": "What prompted you to look into roof replacement today—storm damage, leaks, or general wear?",
+          "question": "What prompted you to consider roof replacement—storm damage, wear and tear, or leaks?",
           "topic": "damage_type",
           "why": "Storm damage over large areas points to replacement; a single leak points to repair."
         },
@@ -764,9 +754,9 @@
           "status": "approved",
           "rejection_reason": null,
           "question_index": 5,
-          "question": "Do you currently have an open or approved insurance claim for roof damage?",
-          "topic": "damage_type",
-          "why": "Storm damage over large areas points to replacement; a single leak points to repair."
+          "question": "Do you have an open or approved insurance claim related to your roof?",
+          "topic": "insurance_claim",
+          "why": "An open or approved claim changes timing and budget."
         }
       ],
       "caveats": [
@@ -793,19 +783,9 @@
       },
       "needs_human_review": [
         {
-          "item": "tropical.headline_1",
+          "item": "tropical.headline_3",
           "reason": "Speaks of a season: check the timing on the day the ad runs; the data does not say when a season is.",
           "rule_id": "review-season-timing"
-        },
-        {
-          "item": "tropical.headline_3",
-          "reason": "Claims about quality, standing or terms that only the buyer of the lead can confirm.",
-          "rule_id": "review-unverifiable-claim"
-        },
-        {
-          "item": "tropical.headline_3",
-          "reason": "roof-angle-missing-weather: Name the tropical angle weather or storms.",
-          "rule_id": "asset-rejected"
         },
         {
           "item": "tropical.description",
@@ -813,14 +793,9 @@
           "rule_id": "review-unverifiable-claim"
         },
         {
-          "item": "tornado.headline_1",
+          "item": "tornado.headline_2",
           "reason": "Speaks of a season: check the timing on the day the ad runs; the data does not say when a season is.",
           "rule_id": "review-season-timing"
-        },
-        {
-          "item": "tornado.description",
-          "reason": "Claims about quality, standing or terms that only the buyer of the lead can confirm.",
-          "rule_id": "review-unverifiable-claim"
         },
         {
           "item": "control.headline_3",
@@ -836,6 +811,11 @@
           "item": "control.description",
           "reason": "Claims about quality, standing or terms that only the buyer of the lead can confirm.",
           "rule_id": "review-unverifiable-claim"
+        },
+        {
+          "item": "landing.headline",
+          "reason": "Offers a free inspection or estimate that only the buyer of the lead can confirm.",
+          "rule_id": "review-free-service"
         }
       ]
     }

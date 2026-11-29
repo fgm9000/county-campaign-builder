@@ -135,7 +135,7 @@ Aprovada em 2026-11-28. Código de produção só depois da Fase 0.
 
 ### Fase 4 — Tela e documentação
 - [x] Tela nova em EN e PT, com exemplos salvos no formato novo (aprovada em 2026-11-28)
-- [ ] Exemplos salvos gerados com o modelo real: os de 2026-11-29 mostraram 4 falhas, corrigidas nas regras; falta gerar de novo
+- [x] Exemplos salvos gerados com o modelo real (2026-11-29, segunda rodada, depois das correções): as 5 métricas determinísticas passam em Dallas e Pinellas, sem texto recusado
 - [x] Remover o fluxo antigo: SMS, e-mails, venda de imóvel e rotas de campanha (2026-11-28)
 - [x] READMEs, PRD, arquitetura, ADR 009, runbook, playbook, planilha e constituição (2026-11-28)
 - [ ] Revisão da copy aprovada e publicação com código de acesso
