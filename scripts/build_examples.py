@@ -151,7 +151,7 @@ def main(argv: Sequence[str] | None = None, storm_reports: StormReportClient | N
     options = parser.parse_args(argv)
 
     if options.live and not os.environ.get(API_KEY_VARIABLE):
-        print(f"{API_KEY_VARIABLE} is not set; nothing was written.", file=sys.stderr)
+        print("ANTHROPIC_API_KEY is not set; nothing was written.", file=sys.stderr)
         return 1
     if options.live:
         deps = offline_dependencies(AnthropicCopyClient())

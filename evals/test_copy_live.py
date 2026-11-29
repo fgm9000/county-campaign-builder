@@ -43,15 +43,22 @@ JUDGE_MODEL = "claude-opus-5-5"
 GEVAL_THRESHOLD = 0.7
 COUNTIES = (DALLAS_FIPS, PINELLAS_FIPS, COOK_FIPS)
 
-COPY_QUALITY_STEPS = [
+RELEVANCE_STEP = (
     "Check that each angle's headlines speak of that angle's weather and fit the county named in "
-    "the input, rather than generic national filler.",
+    "the input, rather than generic national filler."
+)
+CLAIMS_STEP = (
     "Check that ads ask or invite: they never state that the reader's roof is damaged or old, and "
-    "never promise a free roof, insurance coverage or a claim result.",
+    "never promise a free roof, insurance coverage or a claim result."
+)
+RECENT_STEP = (
     "Check that no ad suggests a storm just happened unless the input says there is a report from "
-    "the last 90 days.",
-    "Check tone and readability: concise, natural and credible for US homeowners, without hype.",
-]
+    "the last 90 days."
+)
+TONE_STEP = (
+    "Check tone and readability: concise, natural and credible for US homeowners, without hype."
+)
+COPY_QUALITY_STEPS = [RELEVANCE_STEP, CLAIMS_STEP, RECENT_STEP, TONE_STEP]
 
 
 @dataclass
