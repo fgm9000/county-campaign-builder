@@ -9,13 +9,13 @@ authors = [
     { name = "Fabio Moura" }
 ]
 dependencies = [
-    "anthropic==2.10.0",
+    "anthropic==2.13.0",
     "fastapi==0.165.0",
     "httpx==0.28.1",
-    "langgraph==1.2.22",
+    "langgraph==1.2.24",
     "openpyxl==3.1.5",
     "polars==2.1.0",
-    "pydantic==2.14.3",
+    "pydantic==2.14.4",
     "pydantic-settings==2.16.3",
     "uvicorn[standard]==0.54.0",
 ]
@@ -61,10 +61,10 @@ pythonpath = ["src", "."]
 
 [dependency-groups]
 dev = [
-    "deepeval==4.3.4",
+    "deepeval==4.3.5",
     "mypy==2.4.1",
     "pip-audit==2.10.1",
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
-    "ruff==0.17.5",
+    "ruff==0.17.6",
 ]
