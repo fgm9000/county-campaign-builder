@@ -61,7 +61,7 @@ pythonpath = ["src", "."]
 
 [dependency-groups]
 dev = [
-    "deepeval==4.3.5",
+    "deepeval==4.3.6",
     "mypy==2.4.1",
     "pip-audit==2.10.1",
     "pytest==9.2.0",
